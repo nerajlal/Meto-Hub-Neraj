@@ -3,14 +3,56 @@
 @section('title', $tenant->name . ' - Store Analytics')
 
 @section('content')
-<div class="mb-4">
-    <div class="d-flex align-items-center gap-3 mb-2">
-        <a href="{{ route('super_admin.tenants') }}" class="text-secondary text-decoration-none">
-            <i class="fas fa-arrow-left"></i>
-        </a>
-        <h1 class="h3 fw-bold text-dark mb-0">{{ $tenant->name }} Analytics</h1>
+<div class="mb-4 d-flex flex-wrap align-items-center justify-content-between gap-3">
+    <div>
+        <div class="d-flex align-items-center gap-3 mb-2">
+            <a href="{{ route('super_admin.tenants') }}" class="text-secondary text-decoration-none">
+                <i class="fas fa-arrow-left"></i>
+            </a>
+            <h1 class="h3 fw-bold text-dark mb-0">{{ $tenant->name }} Analytics</h1>
+        </div>
+        <p class="text-muted small mb-0">Comprehensive metrics, orders history, and inventory status for this storefront.</p>
     </div>
-    <p class="text-muted small">Comprehensive metrics, orders history, and inventory status for this storefront.</p>
+    <div class="d-flex align-items-center gap-2">
+        <a class="btn btn-sm btn-primary" href="{{ route('admin.dashboard', ['tenant' => $tenant->id]) }}" target="_blank" rel="noopener noreferrer">
+            Open store admin ↗
+        </a>
+        <button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#deleteStoreDetailModal">
+            <i class="fas fa-trash-alt me-1"></i> Delete store
+        </button>
+    </div>
+</div>
+
+<!-- Delete Store Modal -->
+<div class="modal fade" id="deleteStoreDetailModal" tabindex="-1" aria-labelledby="deleteStoreDetailModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <form method="POST" action="{{ route('super_admin.tenants.delete', $tenant->id) }}">
+                @csrf
+                @method('DELETE')
+                <div class="modal-header bg-danger text-white">
+                    <h5 class="modal-title h6" id="deleteStoreDetailModalLabel"><i class="fas fa-exclamation-triangle me-2"></i> Delete Store: {{ $tenant->name }}</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body text-start">
+                    <p class="text-danger fw-semibold mb-2">Are you sure you want to delete this store?</p>
+                    <p class="small text-muted mb-3">
+                        This will remove <strong>{{ $tenant->name }}</strong> (#{{ $tenant->id }}) from active stores and block access to its storefront and admin panel. Historical order and payment records are retained. Live gateway subscriptions must be cancelled first.
+                    </p>
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold" for="delete-store-detail-confirm">
+                            To confirm, type <strong class="text-danger">{{ $tenant->name }}</strong> below:
+                        </label>
+                        <input class="form-control" id="delete-store-detail-confirm" name="confirm_name" placeholder="{{ $tenant->name }}" required autocomplete="off">
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-sm btn-danger"><i class="fas fa-trash-alt me-1"></i> Confirm &amp; Delete Store</button>
+                </div>
+            </form>
+        </div>
+    </div>
 </div>
 
 <!-- Store Meta Information Cards -->

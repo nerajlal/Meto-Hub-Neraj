@@ -22,22 +22,56 @@
                     </form>
                 </details></td>
             <td class="small">{{ $store->created_at->format('d M Y') }}</td>
-            <td><div class="d-flex flex-column gap-2 align-items-start"><a class="btn btn-sm btn-outline-primary" href="{{ route('super_admin.tenants.show', $store->id) }}">View store</a><a class="btn btn-sm btn-primary" href="{{ route('admin.dashboard', ['tenant' => $store->id]) }}" target="_blank" rel="noopener noreferrer" aria-label="Open {{ $store->name }} admin in a new tab">Open store admin ↗</a></div>
+            <td>
+                <div class="d-flex flex-column gap-2 align-items-start">
+                    <a class="btn btn-sm btn-outline-primary" href="{{ route('super_admin.tenants.show', $store->id) }}">View store</a>
+                    <a class="btn btn-sm btn-primary" href="{{ route('admin.dashboard', ['tenant' => $store->id]) }}" target="_blank" rel="noopener noreferrer" aria-label="Open {{ $store->name }} admin in a new tab">Open store admin ↗</a>
+                    <button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#deleteStoreModal{{ $store->id }}">
+                        <i class="fas fa-trash-alt me-1"></i> Delete store
+                    </button>
+                </div>
                 <details class="mt-2"><summary class="small text-secondary" style="cursor:pointer">Manage store</summary>
                     <div class="border rounded p-2 mt-2" style="min-width:230px">
-                        <form method="POST" action="{{ route('super_admin.tenants.freeze', $store->id) }}" class="mb-3">@csrf @method('PATCH')
+                        <form method="POST" action="{{ route('super_admin.tenants.freeze', $store->id) }}" class="mb-0">@csrf @method('PATCH')
                             <input type="hidden" name="frozen" value="{{ $store->is_frozen ? '0' : '1' }}">
                             @unless($store->is_frozen)<label class="small" for="freeze-reason-{{ $store->id }}">Freeze reason (internal, optional)</label><input class="form-control form-control-sm mb-2" id="freeze-reason-{{ $store->id }}" name="reason" maxlength="1000">@endunless
                             <p class="small text-muted">{{ $store->is_frozen ? 'Restore access under normal billing rules.' : 'Block storefront and merchant admin. Data stays saved. Gateway billing continues.' }}</p>
                             <button class="btn btn-sm btn-outline-warning">{{ $store->is_frozen ? 'Unfreeze store' : 'Freeze store' }}</button>
                         </form>
-                        <form method="POST" action="{{ route('super_admin.tenants.delete', $store->id) }}">@csrf @method('DELETE')
-                            <p class="small text-muted">Delete from active stores. Historical data is retained. Cancel gateway billing first.</p>
-                            <label class="small" for="delete-store-{{ $store->id }}">Type {{ $store->name }} to confirm</label><input class="form-control form-control-sm mb-2" id="delete-store-{{ $store->id }}" name="confirm_name" required autocomplete="off">
-                            <button class="btn btn-sm btn-outline-danger">Delete store</button>
-                        </form>
                     </div>
                 </details>
+
+                <!-- Delete Store Modal -->
+                <div class="modal fade" id="deleteStoreModal{{ $store->id }}" tabindex="-1" aria-labelledby="deleteStoreModalLabel{{ $store->id }}" aria-hidden="true">
+                    <div class="modal-dialog modal-dialog-centered">
+                        <div class="modal-content">
+                            <form method="POST" action="{{ route('super_admin.tenants.delete', $store->id) }}">
+                                @csrf
+                                @method('DELETE')
+                                <div class="modal-header bg-danger text-white">
+                                    <h5 class="modal-title h6" id="deleteStoreModalLabel{{ $store->id }}"><i class="fas fa-exclamation-triangle me-2"></i> Delete Store: {{ $store->name }}</h5>
+                                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                                </div>
+                                <div class="modal-body text-start">
+                                    <p class="text-danger fw-semibold mb-2">Are you sure you want to delete this store?</p>
+                                    <p class="small text-muted mb-3">
+                                        This will remove <strong>{{ $store->name }}</strong> (#{{ $store->id }}) from active stores and block access to its storefront and admin panel. Historical order and payment records are retained. Live gateway subscriptions must be cancelled first.
+                                    </p>
+                                    <div class="mb-3">
+                                        <label class="form-label small fw-semibold" for="delete-store-modal-{{ $store->id }}">
+                                            To confirm, type <strong class="text-danger">{{ $store->name }}</strong> below:
+                                        </label>
+                                        <input class="form-control" id="delete-store-modal-{{ $store->id }}" name="confirm_name" placeholder="{{ $store->name }}" required autocomplete="off">
+                                    </div>
+                                </div>
+                                <div class="modal-footer">
+                                    <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                                    <button type="submit" class="btn btn-sm btn-danger"><i class="fas fa-trash-alt me-1"></i> Confirm &amp; Delete Store</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
             </td>
         </tr>
     @empty
