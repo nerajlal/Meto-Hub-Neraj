@@ -3,7 +3,7 @@
 return [
     'razorpay' => [
         'name' => 'Razorpay',
-        'signup' => 'https://accounts.razorpay.com/auth/',
+        'signup' => env('RAZORPAY_PARTNER_SIGNUP_URL', 'https://rzp.io/rzp/SUKtQCz'),
         'dashboard' => 'https://dashboard.razorpay.com/',
         'guidance' => 'Apply for a payment gateway account using your store website and business details. After activation, get your Key ID and Key Secret from the dashboard.',
     ],

@@ -111,8 +111,8 @@
             </div>
 
             <div class="col-12"><div class="alert alert-info">Online payments go to each store’s own activated merchant account. An in-store QR code or Soundbox alone does not enable website payments. Use the Create account link below if you do not have credentials. Registration and activation are handled by the provider. Return here to enter your credentials, configure the webhook and test an order before switching to Live.</div></div>
-            @include('admin.settings.partials.paytm-settings')
 
+            <!-- Razorpay Gateway -->
             <div class="col-12">
                 <details class="gateway-settings card border-0 rounded-4 shadow-sm bg-white" data-gateway-settings="razorpay" @if(collect(array_keys($errors->getMessages()))->contains(fn ($field) => str_starts_with($field, 'razorpay_'))) open @endif>
                     @include('admin.settings.partials.gateway-summary', ['gateway' => 'razorpay', 'gatewayName' => 'Razorpay'])
@@ -155,6 +155,9 @@
                     </div>
                 </details>
             </div>
+
+            <!-- Paytm Gateway -->
+            @include('admin.settings.partials.paytm-settings')
 
             @include('admin.settings.partials.phonepe-settings')
         </div>
