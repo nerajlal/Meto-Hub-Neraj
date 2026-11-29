@@ -5,9 +5,11 @@
 @section('content')
 <div class="d-flex justify-content-between align-items-center mb-4">
     <h1 class="h3 mb-0 text-primary">Customers</h1>
-    <!-- <div class="d-flex gap-2">
-        <a href="{{ route('admin.customers.create') }}" class="btn btn-primary shadow-sm">Add customer</a>
-    </div> -->
+    <div class="d-flex gap-2">
+        <a href="{{ route('admin.customers.export', ['tenant' => request()->route('tenant'), 'search' => request('search'), 'status' => request('status'), 'sort' => request('sort')]) }}" class="btn btn-white border shadow-sm fw-medium d-flex align-items-center gap-2" style="font-size: 13px; border-radius: 6px;">
+            <i class="fa-solid fa-file-export fs-6"></i> Export Customers
+        </a>
+    </div>
 </div>
 
 <div class="card border shadow-sm container-fluid p-0" style="min-height: 400px;">

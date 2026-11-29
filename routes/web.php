@@ -285,6 +285,7 @@ Route::prefix('{tenant}/admin')->name('admin.')->middleware(['identify_tenant', 
     })->name('blog.edit');
 
     Route::get('/customers', [App\Http\Controllers\Admin\CustomerController::class, 'index'])->name('customers');
+    Route::get('/customers/export', [App\Http\Controllers\Admin\CustomerController::class, 'export'])->name('customers.export');
     Route::view('/customers/create', 'admin.customers.create')->name('customers.create');
     Route::get('/customers/{id}', [App\Http\Controllers\Admin\CustomerController::class, 'show'])->name('customers.show');
 
