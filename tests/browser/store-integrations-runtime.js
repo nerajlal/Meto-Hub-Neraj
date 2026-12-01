@@ -50,6 +50,9 @@
     assert(test.window.fbq.queue.filter(entry => entry[2] === 'InitiateCheckout').length === 1, 'Own checkout must emit one Meta checkout event');
     test.window.MetoHubTracking.consume({tenant: '1', events: [event('order-1', 'order_placed')]});
     assert(count(test, 'order_placed') === 1 && !test.window.fbq.queue.some(entry => entry[2] === 'Purchase'), 'COD must not emit a paid Purchase');
+    test.window.MetoHubTracking.consume({tenant: '1', events: [event('t1-order-99', 'purchase')]});
+    test.window.MetoHubTracking.consume({tenant: '1', events: [event('t1-order-99', 'purchase')]});
+    assert(test.window.fbq.queue.filter(entry => entry[2] === 'Purchase').length === 1, 'Paid order must emit one deduplicated Meta Purchase');
     test.handlers.storage({key: null});
     assert(test.location.reloads === 1 && test.window['ga-disable-G-TEST123456'], 'Clearing saved choices in another tab must disable tracking and reload');
     test.window.MetoHubTracking.consume({tenant: '1', events: [event('after-clear')]});

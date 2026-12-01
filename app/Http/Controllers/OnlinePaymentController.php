@@ -73,8 +73,17 @@ class OnlinePaymentController extends Controller
         }
         $order = Order::withoutGlobalScopes()->where('tenant_id', $payment->tenant_id)->findOrFail($payment->order_id);
         $tracking = null;
-        try { $tracking = ['tenant' => (string) $payment->tenant_id,
-            'events' => [app(\App\Services\StorefrontTracking::class)->order($order, Tenant::findOrFail($payment->tenant_id))]]; }
+        try {
+            $tenant = Tenant::findOrFail($payment->tenant_id);
+            $tracker = app(\App\Services\StorefrontTracking::class);
+            $purchaseEvent = $tracker->order($order, $tenant, true);
+            $tracker->dispatchCapi($tenant, $purchaseEvent, [
+                'email' => $order->customer_email ?? null,
+                'phone' => $order->customer_phone ?? null,
+            ], $request);
+            session()->flash('tracking_purchase_event', $purchaseEvent);
+            $tracking = ['tenant' => (string) $payment->tenant_id, 'events' => [$purchaseEvent]];
+        }
         catch (\Throwable $e) { report($e); }
         $url = $request->user() ? app(\App\Services\StorefrontTheme::class)->url('account.orders')
             : app(\App\Services\StorefrontTheme::class)->url('v1.home', ['order_success' => 1]);

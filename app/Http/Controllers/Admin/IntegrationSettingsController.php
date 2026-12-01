@@ -40,8 +40,18 @@ class IntegrationSettingsController extends Controller
             'ga4_id' => ['nullable', 'required_if:ga4_enabled,1', 'string', 'regex:/^G-[A-Z0-9]{4,20}$/'],
             'gtm_id' => ['nullable', 'required_if:gtm_enabled,1', 'string', 'regex:/^GTM-[A-Z0-9]{4,20}$/'],
             'meta_pixel_id' => ['nullable', 'required_if:meta_enabled,1', 'string', 'regex:/^[0-9]{5,25}$/'],
+            'meta_capi_token' => ['nullable', 'string', 'max:500'],
+            'meta_test_event_code' => ['nullable', 'string', 'regex:/^[A-Za-z0-9_-]{4,64}$/'],
+            'clear_meta_capi_token' => ['nullable', 'boolean'],
             'gsc_token' => ['nullable', 'required_if:gsc_enabled,1', 'string', 'regex:/^[A-Za-z0-9_-]{10,200}$/'],
         ]);
+        $clearCapi = (bool) ($data['clear_meta_capi_token'] ?? false);
+        unset($data['clear_meta_capi_token']);
+        if ($clearCapi) {
+            $data['meta_capi_token'] = null;
+        } elseif (blank($data['meta_capi_token'] ?? null)) {
+            unset($data['meta_capi_token']);
+        }
         $settings = $this->settings($this->tenant());
         $settings->fill($data)->save();
 

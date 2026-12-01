@@ -9,6 +9,7 @@
     ]);
 @endphp
 @include('landing.partials.google-tag')
+@include('landing.partials.meta-pixel')
 <title>{{ $metadata['title'] }}</title>
 <meta name="description" content="{{ $metadata['description'] }}">
 <meta name="robots" content="{{ $metadata['robots'] }}">

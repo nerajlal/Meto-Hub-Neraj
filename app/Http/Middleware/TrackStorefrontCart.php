@@ -47,7 +47,9 @@ class TrackStorefrontCart
             }
             $events = [];
             if ($added) {
-                $events[] = $tracker->event($tenant, 'add_to_cart', $added);
+                $addEvent = $tracker->event($tenant, 'add_to_cart', $added);
+                $events[] = $addEvent;
+                $tracker->dispatchCapi($tenant, $addEvent, [], $request);
             }
             if ($removed) {
                 $events[] = $tracker->event($tenant, 'remove_from_cart', $removed);

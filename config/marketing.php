@@ -5,6 +5,7 @@ return [
     'seo' => ['google_site_verification' => env('PLATFORM_GOOGLE_SITE_VERIFICATION')],
     'analytics' => [
         'google_tag' => env('PLATFORM_GOOGLE_TAG', 'G-BRLSZ74E9Y'),
+        'meta_pixel_id' => env('PLATFORM_META_PIXEL_ID'),
     ],
     'contact' => [
         'email' => 'metohub@metora.in',

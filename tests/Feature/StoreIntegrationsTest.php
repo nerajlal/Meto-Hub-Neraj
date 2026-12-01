@@ -9,7 +9,9 @@ use App\Models\User;
 use App\Services\IntegrationDomainVerification;
 use App\Services\WhatsAppService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Queue;
 use Tests\TestCase;
 
 class StoreIntegrationsTest extends TestCase
@@ -240,5 +242,98 @@ class StoreIntegrationsTest extends TestCase
         foreach (['Private Buyer', 'private@example.com', 'Private Address', 'customer', 'purchase'] as $private) {
             $this->assertStringNotContainsString($private, $encoded);
         }
+    }
+
+    public function test_paid_online_order_emits_purchase_and_flashes_to_bootstrap(): void
+    {
+        $tenant = Tenant::create(['name' => 'Own', 'currency' => 'INR']);
+        $this->settings($tenant);
+        $product = Product::withoutGlobalScopes()->create(['tenant_id' => $tenant->id, 'title' => 'Shirt', 'status' => 'active']);
+        $order = \App\Models\Order::withoutGlobalScopes()->create([
+            'tenant_id' => $tenant->id,
+            'order_number' => 'ORD-PAID-1',
+            'customer_name' => 'Buyer',
+            'customer_email' => 'buyer@example.com',
+            'customer_phone' => '9876543210',
+            'subtotal' => 350,
+            'total_amount' => 350,
+            'status' => 'confirmed',
+        ]);
+        $order->items()->create(['product_id' => $product->id, 'name' => 'Shirt', 'quantity' => 1, 'price' => 350, 'total' => 350]);
+
+        $tracker = app(\App\Services\StorefrontTracking::class);
+        $event = $tracker->order($order->load('items'), $tenant, true);
+        $this->assertSame('purchase', $event['name']);
+        $this->assertSame('t'.$tenant->id.'-order-'.$order->id, $event['id']);
+
+        $this->withSession(['tracking_purchase_event' => $event]);
+        $config = $this->configFrom($this->get($tenant->storefrontUrl().'/?order_success=1')->assertOk());
+        $this->assertSame('purchase', $config['events'][0]['name'] ?? null);
+    }
+
+    public function test_meta_capi_token_persists_safely_and_dispatches_only_with_consent(): void
+    {
+        Queue::fake();
+        Http::fake(['https://graph.facebook.com/*' => Http::response(['events_received' => 1], 200)]);
+
+        $tenant = Tenant::create(['name' => 'Own', 'currency' => 'INR']);
+        $this->actingAs(User::factory()->create(['tenant_id' => $tenant->id, 'type' => 'admin']));
+
+        $payload = $this->input([
+            'meta_capi_token' => 'EAA_TEST_SECRET_TOKEN',
+            'meta_test_event_code' => 'TEST1234',
+        ]);
+        $this->post('/'.$tenant->id.'/admin/settings/integrations', $payload)->assertRedirect()->assertSessionHasNoErrors();
+
+        $settings = StoreIntegration::where('tenant_id', $tenant->id)->firstOrFail();
+        $this->assertSame('EAA_TEST_SECRET_TOKEN', $settings->meta_capi_token);
+        $this->assertSame('TEST1234', $settings->meta_test_event_code);
+        $this->assertArrayNotHasKey('meta_capi_token', $settings->toArray());
+
+        // Blank token on subsequent save preserves existing encrypted token.
+        $this->post('/'.$tenant->id.'/admin/settings/integrations', $this->input())->assertRedirect()->assertSessionHasNoErrors();
+        $this->assertSame('EAA_TEST_SECRET_TOKEN', $settings->fresh()->meta_capi_token);
+
+        $product = Product::withoutGlobalScopes()->create(['tenant_id' => $tenant->id, 'title' => 'Shirt', 'status' => 'active']);
+        $variant = $product->variants()->create(['size' => 'M', 'price' => 350, 'stock' => 10]);
+
+        // Without marketing consent cookie, CAPI job must not dispatch.
+        $this->postJson('/cart/add?store='.$tenant->slug, ['id' => $product->id, 'variant_id' => $variant->id, 'size' => 'M', 'quantity' => 1])->assertOk();
+        Queue::assertNotPushed(\App\Jobs\SendMetaCapiEvent::class);
+
+        // With marketing consent cookie, CAPI job dispatches and formats hashed payload.
+        $this->withCredentials()
+            ->withUnencryptedCookie('mh_mkt_consent', '1')
+            ->postJson('/cart/add?store='.$tenant->slug, ['id' => $product->id, 'variant_id' => $variant->id, 'size' => 'M', 'quantity' => 1])
+            ->assertOk()
+            ->assertJsonPath('tracking.events.0.name', 'add_to_cart');
+        Queue::assertPushed(\App\Jobs\SendMetaCapiEvent::class, function ($job) use ($settings) {
+            app(\App\Services\MetaConversionsApi::class)->send($settings, $job->event, [
+                'email' => 'Buyer@Example.com ',
+                'phone' => '+91 98765-43210',
+                'ip' => '127.0.0.1',
+            ]);
+            return $job->event['name'] === 'add_to_cart';
+        });
+
+        Http::assertSent(function ($request) {
+            $data = $request->data();
+            return str_contains($request->url(), '123456789012345/events')
+                && ($data['test_event_code'] ?? null) === 'TEST1234'
+                && ($data['data'][0]['event_name'] ?? null) === 'AddToCart'
+                && ($data['data'][0]['user_data']['em'][0] ?? null) === hash('sha256', 'buyer@example.com')
+                && ($data['data'][0]['user_data']['ph'][0] ?? null) === hash('sha256', '919876543210');
+        });
+    }
+
+    public function test_landing_meta_pixel_renders_only_when_configured(): void
+    {
+        config(['marketing.analytics.meta_pixel_id' => null]);
+        $this->assertSame('', trim(view('landing.partials.meta-pixel')->render()));
+
+        config(['marketing.analytics.meta_pixel_id' => '987654321012345']);
+        $html = view('landing.partials.meta-pixel')->render();
+        $this->assertStringContainsString("fbq('init', '987654321012345')", $html);
+        $this->assertStringContainsString("fbq('track', 'PageView')", $html);
     }
 }

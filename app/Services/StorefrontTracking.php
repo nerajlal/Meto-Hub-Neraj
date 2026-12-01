@@ -42,7 +42,7 @@ class StorefrontTracking
             return null;
         }
         // Search text, arbitrary filters and account/customer fields never reach provider URLs.
-        $allowed = ['id', 'slug', 'page', 'store', 'tenant', 'tenant_id', 'utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'gclid', 'fbclid'];
+        $allowed = ['id', 'slug', 'page', 'store', 'tenant', 'tenant_id', 'order_success', 'utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'gclid', 'fbclid'];
         if (array_diff(array_keys(request()->query()), $allowed)) {
             return null;
         }
@@ -58,12 +58,18 @@ class StorefrontTracking
             $product = $view['product'];
             $selected = app(StorefrontProduct::class)->data($product)['selected'];
             if ($selected) {
-                $events[] = $this->event($tenant, 'view_item', [['item_id' => 't'.$tenant->id.'-p'.$product->id, 'item_name' => strip_tags($product->title), 'item_variant' => (string) $selected['size'], 'price' => $selected['price'], 'quantity' => 1]]);
+                $viewEvent = $this->event($tenant, 'view_item', [['item_id' => 't'.$tenant->id.'-p'.$product->id, 'item_name' => strip_tags($product->title), 'item_variant' => (string) $selected['size'], 'price' => $selected['price'], 'quantity' => 1]]);
+                $events[] = $viewEvent;
+                $this->dispatchCapi($tenant, $viewEvent, ['source_url' => $seo['canonical']]);
             }
         }
         $snapshot = $this->snapshot($tenant);
         if ($page === 'checkout' && $snapshot) {
             $events[] = $this->event($tenant, 'begin_checkout', array_values($snapshot));
+        }
+        $flashedPurchase = session()->pull('tracking_purchase_event');
+        if (is_array($flashedPurchase) && (string) ($flashedPurchase['tenant'] ?? '') === (string) $tenant->id) {
+            $events[] = $flashedPurchase;
         }
 
         return ['tenant' => (string) $tenant->id, 'mode' => $gtm ? 'gtm' : 'direct', 'ga4' => $ga4 ? $settings->ga4_id : null, 'meta' => $meta ? $settings->meta_pixel_id : null, 'gtm' => $gtm ? $settings->gtm_id : null,
@@ -79,12 +85,38 @@ class StorefrontTracking
             'value' => $value ?? round(array_sum(array_map(fn ($item) => $item['price'] * $item['quantity'], $items)), 2), 'items' => array_values($items)];
     }
 
-    public function order(Order $order, Tenant $tenant): array
+    public function dispatchCapi(Tenant $tenant, array $event, array $context = [], ?\Illuminate\Http\Request $request = null): void
+    {
+        try {
+            $req = $request ?? request();
+            $settings = $this->settings($tenant);
+            $capi = app(MetaConversionsApi::class);
+            if (! $capi->isEnabled($settings) || ! $capi->mapEventName((string) ($event['name'] ?? ''))) {
+                return;
+            }
+            if ($req->cookie('mh_mkt_consent') !== '1') {
+                return;
+            }
+            $context = array_merge([
+                'ip' => $req->ip(),
+                'user_agent' => $req->userAgent(),
+                'fbp' => $req->cookie('_fbp'),
+                'fbc' => $req->cookie('_fbc'),
+                'source_url' => $context['source_url'] ?? $req->fullUrl(),
+                'event_time' => time(),
+            ], $context);
+            \App\Jobs\SendMetaCapiEvent::dispatch((int) $tenant->id, $event, $context);
+        } catch (\Throwable $e) {
+            report($e);
+        }
+    }
+
+    public function order(Order $order, Tenant $tenant, bool $paid = false): array
     {
         $items = $order->items->map(fn ($item) => ['item_id' => 't'.$tenant->id.($item->product_id ? '-p'.$item->product_id : '-b'.$item->bundle_id),
             'price' => (float) $item->price, 'quantity' => (int) $item->quantity])->all();
 
-        return $this->event($tenant, 'order_placed', $items, (float) $order->total_amount, 't'.$tenant->id.'-order-'.$order->id);
+        return $this->event($tenant, $paid ? 'purchase' : 'order_placed', $items, (float) $order->total_amount, 't'.$tenant->id.'-order-'.$order->id);
     }
 
     public function snapshot(Tenant $tenant): array

@@ -22,6 +22,19 @@
   <p class="small text-muted mt-3">{{ $help }}</p>
   @if($provider==='gtm')<div class="alert {{ $gtmEligible ? 'alert-success' : 'alert-warning' }} small">{{ $gtmEligible ? 'Custom domain eligible. GTM runs only on that domain, never on shared store links or checkout.' : 'Waiting for an eligible verified custom domain. You can save a container ID now; it will stay paused until the domain checks pass.' }}</div>@endif
   @if($provider==='gsc')<div class="small mb-3" style="overflow-wrap:anywhere">URL-prefix property: <strong>{{ rtrim($seo->url($tenant), '/') . '/' }}</strong><br>Sitemap: <a href="{{ $seo->url($tenant,'sitemap.xml') }}" target="_blank" rel="noopener">{{ $seo->url($tenant,'sitemap.xml') }}</a></div><p class="small text-muted">For a custom domain, verify that domain's property separately. Domain properties require DNS verification with Google. Use the exact URL-prefix shown above, including its trailing slash. The token appears only on that store homepage.</p>@endif
+  @if($provider==='meta')
+  <div class="mt-3">
+   <label class="form-label" for="meta_capi_token">Conversions API access token <span class="text-muted fw-normal">(optional)</span></label>
+   <input class="form-control" id="meta_capi_token" name="meta_capi_token" type="password" maxlength="500" autocomplete="new-password" placeholder="{{ $settings->meta_capi_token ? 'Token saved (leave blank to keep)' : 'EAA...' }}">
+   @if($settings->meta_capi_token)
+   <div class="form-check mt-2"><input class="form-check-input" id="clear_meta_capi_token" name="clear_meta_capi_token" type="checkbox" value="1"><label class="form-check-label small text-muted" for="clear_meta_capi_token">Remove saved Conversions API token</label></div>
+   @endif
+  </div>
+  <div class="mt-3 mb-2">
+   <label class="form-label" for="meta_test_event_code">Test event code <span class="text-muted fw-normal">(optional)</span></label>
+   <input class="form-control" id="meta_test_event_code" name="meta_test_event_code" maxlength="64" autocomplete="off" placeholder="TEST12345" value="{{ old('meta_test_event_code', $settings->meta_test_event_code) }}">
+  </div>
+  @endif
   <a href="{{ $link }}" target="_blank" rel="noopener noreferrer" class="btn btn-outline-primary btn-sm">{{ $linkText }} ↗</a>
  </div></section></div>
  @endforeach
@@ -35,6 +48,6 @@
  <div class="d-flex flex-wrap gap-2"><form method="POST" action="{{ route('admin.settings.integrations.domain.challenge') }}">@csrf<button class="btn btn-outline-primary" type="submit">Get DNS record</button></form><form method="POST" action="{{ route('admin.settings.integrations.domain.verify') }}">@csrf<button class="btn btn-outline-primary" type="submit">Verify DNS ownership</button></form></div>
  @if(config('session.domain'))<p class="text-danger small mt-3 mb-0">GTM is paused because sessions use a shared cookie domain. The platform operator must configure host-only sessions before enabling merchant containers.</p>@endif
  </div></section>
- <section class="card mt-4"><div class="card-body"><h2 class="h5">Test your connection</h2><ol class="mb-0"><li>Save your settings and open your public store in a fresh browser session.</li><li>Accept the relevant privacy choices. Rejected categories load no provider script.</li><li>Use GA4 Realtime/DebugView, GTM preview or Meta Test Events to inspect page, product and cart events. GTM needs published tags and ecommerce triggers configured in your container.</li><li>For Search Console, click Verify in Google's dashboard after saving the token. This page does not claim that Google has verified your property.</li></ol><p class="small text-muted mt-3 mb-0">No API secrets or ad account passwords are needed here. Preview themes and account/auth pages do not load tracking. Order placement and paid revenue are separate; server conversion APIs are not enabled.</p></div></section>
+ <section class="card mt-4"><div class="card-body"><h2 class="h5">Test your connection</h2><ol class="mb-0"><li>Save your settings and open your public store in a fresh browser session.</li><li>Accept the relevant privacy choices. Rejected categories load no provider script.</li><li>Use GA4 Realtime/DebugView, GTM preview or Meta Test Events to inspect page, product and cart events. GTM needs published tags and ecommerce triggers configured in your container.</li><li>For Search Console, click Verify in Google's dashboard after saving the token. This page does not claim that Google has verified your property.</li></ol><p class="small text-muted mt-3 mb-0">No ad account passwords are needed here. Preview themes and account/auth pages do not load tracking. Unpaid COD orders are excluded from Purchase conversions; server-side Meta Conversions API runs only when a CAPI token is saved and the visitor grants advertising consent.</p></div></section>
 </div>
 @endsection

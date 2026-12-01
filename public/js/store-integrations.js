@@ -59,7 +59,7 @@
         if (sent.has(key)) return true;
         let orders = [];
         const orderKey = `${storageKey}-orders-${provider}`;
-        if (event.name === 'order_placed') {
+        if (event.name === 'order_placed' || event.name === 'purchase') {
             try { orders = JSON.parse(safeStorage('sessionStorage', 'getItem', orderKey) || '[]'); } catch (_) { orders = []; }
             if (!Array.isArray(orders)) orders = [];
             if (orders.includes(event.id)) return true;
@@ -69,7 +69,7 @@
         return false;
     };
     const normalize = event => {
-        if (!event || String(event.tenant) !== config.tenant || !['view_item', 'add_to_cart', 'remove_from_cart', 'begin_checkout', 'order_placed'].includes(event.name)) return null;
+        if (!event || String(event.tenant) !== config.tenant || !['view_item', 'add_to_cart', 'remove_from_cart', 'begin_checkout', 'order_placed', 'purchase'].includes(event.name)) return null;
         if (typeof event.id !== 'string' || event.id.length > 120 || !/^[A-Z]{3}$/.test(event.currency) || !Number.isFinite(event.value) || event.value < 0) return null;
         if (!Array.isArray(event.items)) return null;
         const items = event.items.slice(0, 100).filter(item => item && typeof item === 'object' && typeof item.item_id === 'string' && item.item_id.startsWith(`t${config.tenant}-`) && Number.isFinite(item.price) && item.price >= 0 && Number.isInteger(item.quantity) && item.quantity > 0)
@@ -89,7 +89,7 @@
             window.mhDataLayer.push({ecommerce: null});
             window.mhDataLayer.push({event: event.name, event_id: event.id, ecommerce});
         }
-        const metaName = {view_item: 'ViewContent', add_to_cart: 'AddToCart', begin_checkout: 'InitiateCheckout'}[event.name];
+        const metaName = {view_item: 'ViewContent', add_to_cart: 'AddToCart', begin_checkout: 'InitiateCheckout', purchase: 'Purchase'}[event.name];
         if (metaName && loaded.meta && consent.marketing && !seen('meta', event)) {
             window.fbq('trackSingle', config.meta, metaName, {content_ids: event.items.map(item => item.item_id), content_type: 'product',
                 contents: event.items.map(item => ({id: item.item_id, quantity: item.quantity, item_price: item.price})), currency: event.currency, value: event.value}, {eventID: event.id});
@@ -143,6 +143,11 @@
         const revoke = (consent.analytics && !next.analytics) || (consent.marketing && !next.marketing);
         consent = {analytics: next.analytics === true, marketing: next.marketing === true};
         safeStorage('localStorage', 'setItem', storageKey, JSON.stringify({...consent, scope, at: Date.now()}));
+        try {
+            document.cookie = consent.marketing
+                ? `mh_mkt_consent=1; path=/; max-age=${config.consentDays * 86400}; SameSite=Lax`
+                : 'mh_mkt_consent=; path=/; max-age=0; SameSite=Lax';
+        } catch (_) { /* Ignore cookie restrictions. */ }
         stored = true;
         if (dialog.open) dialog.close();
         if (revoke && Object.values(loaded).some(Boolean)) {
