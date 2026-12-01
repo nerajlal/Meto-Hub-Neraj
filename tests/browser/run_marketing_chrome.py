@@ -45,7 +45,8 @@ with tempfile.TemporaryDirectory(prefix='metohub-public-qa-') as folder:
                     c.js("document.getElementById('btn-yearly').click()")
                     assert c.js("document.getElementById('btn-yearly').getAttribute('aria-pressed')") == 'true'
                     assert c.js("document.querySelectorAll('#pricing .price-show-monthly:not([hidden])').length") == 0
-                    assert c.js("document.querySelector('#pricing .price-show-yearly').textContent.includes('1,089')")
+                    assert c.js("document.querySelector('#pricing .price-show-yearly').textContent.includes('8,239')")
+                    assert c.js("Array.from(document.querySelectorAll('#pricing .price-show-yearly')).some(el => el.textContent.includes('1,089'))")
                     c.js("document.getElementById('btn-monthly').click()")
                     assert c.js("document.querySelectorAll('#pricing .price-show-monthly:not([hidden])').length") == 3
                     c.js("document.getElementById('pricing').scrollIntoView({block:'start',behavior:'instant'})")

@@ -17,6 +17,7 @@ class PlanPricingTest extends TestCase
     {
         $this->get('/')->assertOk()->assertSee('₹99', false)->assertSee('₹249', false)->assertSee('₹749', false);
         $this->get('/pricing')->assertOk()->assertSee('₹99', false)->assertSee('₹249', false)->assertSee('₹749', false)
+            ->assertSeeInOrder(['₹749', '₹249', '₹99'], false)
             ->assertSee('₹1,089', false)->assertSee('₹2,739', false)->assertSee('₹8,239', false)->assertDontSee('₹2,999', false);
         $store = Tenant::create(['name' => 'Pricing Store', 'plan' => 'pro']);
         $admin = User::factory()->create(['tenant_id' => $store->id, 'type' => 'admin']);

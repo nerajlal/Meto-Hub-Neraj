@@ -13,7 +13,7 @@
     </div>
   </div>
   <div class="pricing-grid" id="pricingGrid">
-    @foreach(config('saas.plans') as $id => $plan)
+    @foreach(collect(config('saas.plans'))->sortByDesc('monthly_price') as $id => $plan)
     <div class="pricing-card {{ $id === 'pro' ? 'featured' : '' }}">
       @if($id === 'pro')<div class="featured-badge">RECOMMENDED FOR GROWING BRANDS</div>@endif
       <div class="card-top"><h3>{{ $plan['name'] }}</h3><p>{{ ['base' => 'Start your own online store.', 'pro' => 'Your own domain. Your brand on every link.', 'enterprise' => 'Pro, plus additional support.'][$id] ?? $plan['description'] }}</p></div>
