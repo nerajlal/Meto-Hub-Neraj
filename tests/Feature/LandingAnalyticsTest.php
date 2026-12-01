@@ -163,12 +163,15 @@ class LandingAnalyticsTest extends TestCase
             ->assertSee('winter_ad')
             ->assertSee('Hero: Start Free Trial')
             ->assertSee('Your Name')
-            ->assertSee('Asha Boutique');
+            ->assertSee('Asha Boutique')
+            ->assertSee('data-bs-toggle="tooltip"', false);
 
         $this->actingAs($superAdmin)->get('/superadmin/landing-analytics/sessions/'.$session->id)
             ->assertOk()
             ->assertSee('VST-'.$session->visitor_id)
             ->assertSee('submission_success')
-            ->assertSee('hero_start_trial');
+            ->assertSee('Active Ping (Heartbeat)')
+            ->assertSee('Hero: Start Free Trial')
+            ->assertSee('data-bs-toggle="tooltip"', false);
     }
 }

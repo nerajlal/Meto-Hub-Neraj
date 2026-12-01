@@ -14,7 +14,47 @@
     $sessionFieldMap = $report['sessionFieldMap'];
     $availableCampaigns = $report['availableCampaigns'];
     $fieldLabels = \App\Services\LandingAnalytics::TRACKABLE_FIELDS;
+
+    $tip = fn (string $text) => '<span class="sa-info-tip ms-1" tabindex="0" role="button" data-bs-toggle="tooltip" data-bs-placement="top" title="'.e($text).'" aria-label="'.e($text).'"><i class="fas fa-info-circle"></i></span>';
+
+    $classificationTips = [
+        'likely_human' => 'Visitor loaded the page, kept it visible, interacted (scrolled/clicked/typed), and either stayed active >= 5s or clicked Get Started.',
+        'unclassified' => 'Page loaded, but visitor has not yet shown >= 5s of active interaction (e.g. quick bounce or blocked JS).',
+        'known_bot' => 'Recognized crawler such as Meta/Facebook link previewer, Googlebot, or Bingbot.',
+        'suspected_automated' => 'Headless browser, scraper User-Agent, or abnormal burst of >180 events per minute.',
+        'internal' => 'Visit while signed in as Super Admin or Store Admin, excluded from real ad metrics by default.',
+    ];
+
+    $funnelTips = [
+        'Homepage Loaded' => 'Sessions where the homepage finished loading in the visitor browser.',
+        'Engaged / Interacted' => 'Visitor tapped, clicked, scrolled, or pressed a key while the tab was visible.',
+        'Clicked Get Started' => 'Visitor clicked any Get Started, Start Free Trial, or Create Store CTA button.',
+        'Opened Signup Wizard' => 'The 3-step Create Your Store modal opened.',
+        'Clicked / Focused a Field' => 'Visitor clicked into at least one input field inside the signup wizard.',
+        'Completed Step 1 (About You)' => 'Filled Name, Email, and WhatsApp/Phone and moved to Step 2.',
+        'Completed Step 2 (Business)' => 'Filled Business Name and Country and moved to Step 3.',
+        'Clicked Create Store' => 'Clicked the final Create My Store submit button on Step 3.',
+        'Store Created (Confirmed)' => 'Server confirmed the new store account and database record were created.',
+    ];
 @endphp
+
+<style>
+.sa-info-tip {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: #94a3b8;
+    font-size: 12px;
+    cursor: help;
+    vertical-align: middle;
+    transition: color 0.15s ease;
+}
+.sa-info-tip:hover,
+.sa-info-tip:focus {
+    color: #0f172a;
+    outline: none;
+}
+</style>
 
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
     <div>
@@ -48,7 +88,9 @@
                 </select>
             </div>
             <div class="col-6 col-md-2">
-                <label class="form-label small fw-semibold mb-1" for="f-source">Traffic source</label>
+                <label class="form-label small fw-semibold mb-1" for="f-source">
+                    Traffic source {!! $tip('Detected automatically from UTM parameters (utm_source, utm_medium), Meta fbclid, referrer domain, and Instagram/Facebook In-App Browsers.') !!}
+                </label>
                 <select id="f-source" name="source" class="form-select form-select-sm">
                     <option value="all" @selected(($filters['source'] ?? 'all') === 'all')>All sources</option>
                     <option value="meta_all" @selected(($filters['source'] ?? '') === 'meta_all')>All Meta Ads (IG + FB + Meta)</option>
@@ -67,7 +109,9 @@
                 </select>
             </div>
             <div class="col-6 col-md-2">
-                <label class="form-label small fw-semibold mb-1" for="f-traffic">Traffic quality</label>
+                <label class="form-label small fw-semibold mb-1" for="f-traffic">
+                    Traffic quality {!! $tip('Filters out bots (like Meta link crawlers) and your own admin visits so ad metrics stay accurate.') !!}
+                </label>
                 <select id="f-traffic" name="traffic" class="form-select form-select-sm">
                     <option value="real" @selected(($filters['traffic'] ?? 'real') === 'real')>Exclude bots &amp; internal</option>
                     <option value="human_only" @selected(($filters['traffic'] ?? '') === 'human_only')>Verified human only</option>
@@ -103,28 +147,36 @@
 <div class="row g-3 mb-4">
     <div class="col-6 col-lg-3">
         <div class="card h-100"><div class="card-body">
-            <div class="small text-muted text-uppercase fw-semibold" style="font-size:11px">Homepage Visits</div>
+            <div class="small text-muted text-uppercase fw-semibold" style="font-size:11px">
+                Homepage Visits {!! $tip('Sessions group a visitor activity within 30 minutes. Unique browsers count distinct browsers via local storage. Page loads count total HTTP requests to the homepage.') !!}
+            </div>
             <div class="fs-3 fw-bold text-dark mt-1">{{ number_format($summary['total_sessions']) }}</div>
             <div class="small text-muted mt-1">{{ number_format($summary['unique_visitors']) }} unique browsers · {{ number_format($summary['total_requests']) }} page loads</div>
         </div></div>
     </div>
     <div class="col-6 col-lg-3">
         <div class="card h-100"><div class="card-body">
-            <div class="small text-muted text-uppercase fw-semibold" style="font-size:11px">Meta Ads Traffic</div>
+            <div class="small text-muted text-uppercase fw-semibold" style="font-size:11px">
+                Meta Ads Traffic {!! $tip('Combined sessions from Instagram Ads, Facebook Ads, and Meta Ads. Active time only counts seconds while the tab is open and the user is interacting (via 10s heartbeats).') !!}
+            </div>
             <div class="fs-3 fw-bold text-primary mt-1">{{ number_format($summary['meta_sessions']) }}</div>
             <div class="small text-muted mt-1">{{ $summary['meta_share'] }}% of filtered visits · Avg {{ $summary['avg_active_seconds'] }}s active</div>
         </div></div>
     </div>
     <div class="col-6 col-lg-3">
         <div class="card h-100"><div class="card-body">
-            <div class="small text-muted text-uppercase fw-semibold" style="font-size:11px">Clicked Get Started</div>
+            <div class="small text-muted text-uppercase fw-semibold" style="font-size:11px">
+                Clicked Get Started {!! $tip('Sessions where the visitor clicked any Get Started / Start Free Trial button, and how many opened the 3-step signup modal.') !!}
+            </div>
             <div class="fs-3 fw-bold text-warning mt-1">{{ number_format($summary['get_started_sessions']) }}</div>
             <div class="small text-muted mt-1">{{ $summary['get_started_ctr'] }}% click rate · {{ number_format($summary['wizard_opened_sessions']) }} opened wizard</div>
         </div></div>
     </div>
     <div class="col-6 col-lg-3">
         <div class="card h-100"><div class="card-body">
-            <div class="small text-muted text-uppercase fw-semibold" style="font-size:11px">Stores Created</div>
+            <div class="small text-muted text-uppercase fw-semibold" style="font-size:11px">
+                Stores Created {!! $tip('Verified on the server when a new store is actually created in the database. CTA-to-signup shows % of Get Started clickers who finished creating a store.') !!}
+            </div>
             <div class="fs-3 fw-bold text-success mt-1">{{ number_format($summary['converted_sessions']) }}</div>
             <div class="small text-muted mt-1">{{ $summary['overall_conversion_rate'] }}% visit-to-signup · {{ $summary['cta_to_signup_rate'] }}% CTA-to-signup</div>
         </div></div>
@@ -136,14 +188,21 @@
     <div class="col-12 col-lg-6">
         <div class="card h-100">
             <div class="card-header bg-white py-3">
-                <h2 class="h6 fw-bold text-dark mb-0">Homepage-to-Store Conversion Funnel</h2>
+                <h2 class="h6 fw-bold text-dark mb-0">
+                    Homepage-to-Store Conversion Funnel {!! $tip('Shows step-by-step drop-off from homepage load all the way to confirmed store creation.') !!}
+                </h2>
             </div>
             <div class="card-body">
                 <div class="vstack gap-3">
                     @foreach($funnel as $stage)
                         <div>
                             <div class="d-flex justify-content-between small mb-1">
-                                <span class="fw-medium text-dark">{{ $stage['label'] }}</span>
+                                <span class="fw-medium text-dark">
+                                    {{ $stage['label'] }}
+                                    @if(isset($funnelTips[$stage['label']]))
+                                        {!! $tip($funnelTips[$stage['label']]) !!}
+                                    @endif
+                                </span>
                                 <span class="fw-semibold">{{ number_format($stage['count']) }} <span class="text-muted">({{ $stage['rate'] }}%)</span></span>
                             </div>
                             <div class="progress" style="height: 8px;">
@@ -160,7 +219,9 @@
     <div class="col-12 col-lg-6">
         <div class="card h-100">
             <div class="card-header bg-white py-3">
-                <h2 class="h6 fw-bold text-dark mb-0">Which "Get Started" Buttons Were Clicked</h2>
+                <h2 class="h6 fw-bold text-dark mb-0">
+                    Which "Get Started" Buttons Were Clicked {!! $tip('Breaks down clicks by exact button placement on the page so you know whether Hero, Header, or Pricing buttons convert best.') !!}
+                </h2>
             </div>
             <div class="table-responsive">
                 <table class="table table-sm align-middle mb-0">
@@ -201,12 +262,12 @@
                 <tr>
                     <th>Step</th>
                     <th>Form Field</th>
-                    <th class="text-end">Clicked / Focused</th>
-                    <th class="text-end">Filled</th>
-                    <th class="text-end">Fill Rate</th>
-                    <th class="text-end">Left Empty (Skipped)</th>
-                    <th class="text-end">Validation Errors</th>
-                    <th class="text-end">Avg Time</th>
+                    <th class="text-end">Clicked / Focused {!! $tip('Number of unique sessions where the visitor clicked or tabbed into this field.') !!}</th>
+                    <th class="text-end">Filled {!! $tip('Number of unique sessions where the visitor entered a non-empty value into this field (value itself is never saved).') !!}</th>
+                    <th class="text-end">Fill Rate {!! $tip('Percentage of visitors who clicked this field and went on to fill it (Filled / Clicked).') !!}</th>
+                    <th class="text-end">Left Empty (Skipped) {!! $tip('Visitor clicked into this field and moved away while leaving it blank.') !!}</th>
+                    <th class="text-end">Validation Errors {!! $tip('Visitor triggered a validation error on this field (such as invalid email, short password, or already-registered email).') !!}</th>
+                    <th class="text-end">Avg Time {!! $tip('Average seconds spent inside this field between clicking it and finishing.') !!}</th>
                 </tr>
             </thead>
             <tbody>
@@ -295,7 +356,11 @@
 
     <div class="col-12 col-lg-3">
         <div class="card h-100">
-            <div class="card-header bg-white py-3"><h2 class="h6 fw-bold text-dark mb-0">Device &amp; Browser</h2></div>
+            <div class="card-header bg-white py-3">
+                <h2 class="h6 fw-bold text-dark mb-0">
+                    Device &amp; Browser {!! $tip('Instagram & Facebook In-App Browsers indicate traffic opening directly inside the IG/FB app from your ad.') !!}
+                </h2>
+            </div>
             <div class="card-body small">
                 <div class="fw-semibold text-muted text-uppercase mb-2" style="font-size:11px">Devices</div>
                 @forelse($devices as $dev => $cnt)
@@ -318,7 +383,9 @@
 <!-- Individual Visitor Journeys -->
 <div class="card">
     <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
-        <h2 class="h6 fw-bold text-dark mb-0">Recent Visitor Sessions &amp; Field Activity</h2>
+        <h2 class="h6 fw-bold text-dark mb-0">
+            Recent Visitor Sessions &amp; Field Activity {!! $tip('Each row is an anonymous 30-minute session (VST-#). Click Timeline to view every step, scroll %, and field timing in order.') !!}
+        </h2>
         <span class="small text-muted">{{ number_format($sessions->total()) }} session(s)</span>
     </div>
     <div class="table-responsive">
@@ -331,7 +398,7 @@
                     <th>CTA Clicked</th>
                     <th>Fields Clicked</th>
                     <th>Fields Filled</th>
-                    <th>Outcome</th>
+                    <th>Outcome {!! $tip('Shows how far they reached, active engagement time, and max scroll depth % reached on the homepage.') !!}</th>
                     <th class="text-end">Journey</th>
                 </tr>
             </thead>
@@ -346,13 +413,16 @@
                             <div class="fw-bold text-dark">VST-{{ $sess->visitor_id }}</div>
                             <div class="text-muted" style="font-size:11px">{{ $sess->started_at?->format('d M, H:i') }}</div>
                             <span class="badge {{ $sess->classification === 'likely_human' ? 'text-bg-success' : ($sess->classification === 'unclassified' ? 'text-bg-light border' : 'text-bg-secondary') }}" style="font-size:10px">{{ str_replace('_', ' ', $sess->classification) }}</span>
+                            @if(isset($classificationTips[$sess->classification]))
+                                {!! $tip($classificationTips[$sess->classification]) !!}
+                            @endif
                         </td>
                         <td class="small">
                             <div class="fw-medium text-dark">{{ $sess->source_category }}</div>
                             @if($sess->utm_campaign)
                                 <div class="text-muted" style="font-size:11px">{{ $sess->utm_campaign }}@if($sess->utm_content) · {{ $sess->utm_content }}@endif</div>
                             @elseif($sess->has_fbclid)
-                                <div class="text-muted" style="font-size:11px">Meta Click ID (fbclid)</div>
+                                <div class="text-muted" style="font-size:11px">Meta Click ID (fbclid) {!! $tip('Auto-added by Meta Ads URLs so ad clicks can be attributed even without UTM tags.') !!}</div>
                             @endif
                         </td>
                         <td class="small">
@@ -419,3 +489,13 @@
     @endif
 </div>
 @endsection
+
+@push('scripts')
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    document.querySelectorAll('[data-bs-toggle="tooltip"]').forEach(function (el) {
+        new bootstrap.Tooltip(el, { trigger: 'hover focus' });
+    });
+});
+</script>
+@endpush
