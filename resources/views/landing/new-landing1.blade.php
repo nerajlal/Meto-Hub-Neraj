@@ -136,7 +136,7 @@
           <b>METOHUB</b> · Storefront Builder for Instagram Sellers · Metora Labs
         </div>
         <h1 class="hero__headline" id="hero-title">
-          Out of the DMs. Into a real <span class="highlight-gold">storefront.</span>
+          Tired of messy DM orders? Launch your own <span class="highlight-gold">store website.</span>
         </h1>
         <p class="hero__sub">
           Stop juggling screenshots, bank transfer slips, and endless "Price please?" chats. Give your Instagram brand one
