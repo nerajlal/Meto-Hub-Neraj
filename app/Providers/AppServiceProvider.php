@@ -24,6 +24,10 @@ class AppServiceProvider extends ServiceProvider
         Schema::defaultStringLength(191);
         \Illuminate\Pagination\Paginator::useBootstrapFive();
 
+        \Illuminate\Support\Facades\RateLimiter::for('landing-analytics', function (\Illuminate\Http\Request $request) {
+            return \Illuminate\Cache\RateLimiting\Limit::perMinute(120)->by('landing-analytics|'.$request->ip());
+        });
+
         \Illuminate\Support\Facades\Blade::if('mobileapp', function () {
             return \Illuminate\Support\Str::contains(request()->header('User-Agent'), 'GrocerySaaSApp');
         });

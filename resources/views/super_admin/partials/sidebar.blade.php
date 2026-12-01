@@ -18,6 +18,12 @@
                     <span>Dashboard</span>
                 </a>
             </li>
+            <li>
+                <a href="{{ route('super_admin.landing_analytics') }}" class="sidebar-item {{ request()->routeIs('super_admin.landing_analytics*') ? 'active' : '' }} d-flex align-items-center gap-3 px-3 py-2 rounded text-decoration-none text-secondary small">
+                    <i class="fas fa-bullseye text-center" style="width: 20px;"></i>
+                    <span>Ad &amp; Landing Funnel</span>
+                </a>
+            </li>
 
             <!-- Tenant Management -->
             <li class="px-3 pt-3 pb-1 text-uppercase fw-bold text-muted" style="font-size: 0.7rem; letter-spacing: 0.05em;">

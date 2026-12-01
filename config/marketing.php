@@ -6,6 +6,8 @@ return [
     'analytics' => [
         'google_tag' => env('PLATFORM_GOOGLE_TAG', 'G-BRLSZ74E9Y'),
         'meta_pixel_id' => env('PLATFORM_META_PIXEL_ID'),
+        'first_party_enabled' => env('LANDING_ANALYTICS_ENABLED', true),
+        'retention_days' => (int) env('LANDING_ANALYTICS_RETENTION_DAYS', 90),
     ],
     'contact' => [
         'email' => 'metohub@metora.in',

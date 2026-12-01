@@ -16,13 +16,19 @@ class RegisterController extends Controller
 {
     public function register(Request $request)
     {
-        $validated = $request->validate([
-            'name' => 'required|string|max:255', 'business' => 'required|string|max:255',
-            'country' => 'required|string|max:255', 'email' => 'required|email|unique:users,email',
-            'whatsapp' => 'required|string|max:30', 'password' => 'required|string|min:8',
-            'plan' => 'nullable|in:base,pro,enterprise,sprout,blossom,tree',
-            'theme' => ['nullable', 'string', Rule::in(array_keys(app(\App\Services\ThemeAvailability::class)->available()))],
-        ]);
+        $analytics = app(\App\Services\LandingAnalytics::class);
+        try {
+            $validated = $request->validate([
+                'name' => 'required|string|max:255', 'business' => 'required|string|max:255',
+                'country' => 'required|string|max:255', 'email' => 'required|email|unique:users,email',
+                'whatsapp' => 'required|string|max:30', 'password' => 'required|string|min:8',
+                'plan' => 'nullable|in:base,pro,enterprise,sprout,blossom,tree',
+                'theme' => ['nullable', 'string', Rule::in(array_keys(app(\App\Services\ThemeAvailability::class)->available()))],
+            ]);
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            $analytics->recordSubmissionFailed($request->input('analytics'), $e->errors());
+            throw $e;
+        }
         $defaultTheme = app(\App\Services\ThemeAvailability::class)->defaultTheme();
         if (!$defaultTheme) throw \Illuminate\Validation\ValidationException::withMessages(['theme' => 'Store creation is temporarily unavailable. Please contact support.']);
         $user = DB::transaction(function () use ($validated, $defaultTheme) {
@@ -39,6 +45,7 @@ class RegisterController extends Controller
 
             return $user;
         });
+        $analytics->recordConversion($request->input('analytics'), $user->tenant_id);
         $sent = true;
         try {
             app(MerchantVerification::class)->send($user);

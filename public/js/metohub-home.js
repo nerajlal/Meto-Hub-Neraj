@@ -143,7 +143,10 @@
     $('#wLabel').textContent = `Step ${number} of 3: ${['About you', 'Your business', 'Secure your account'][number - 1]}`;
     back.hidden = number === 1;
     next.textContent = number === 3 ? 'Create my store' : 'Continue';
-    if (dialog.open) $('.pane.active input,.pane.active select', form)?.focus({preventScroll: true});
+    if (dialog.open) {
+      window.MetoLandingAnalytics?.track('wizard_step_viewed', { step: number });
+      $('.pane.active input,.pane.active select', form)?.focus({preventScroll: true});
+    }
   }
   function fieldError(name, message) {
     const element = fields[name];
@@ -171,7 +174,10 @@
       if (fields.password.value.length < 8) errors.password = 'Use at least 8 characters.';
       if (!fields.password_confirmation.value || fields.password.value !== fields.password_confirmation.value) errors.password_confirmation = 'Passwords do not match.';
     }
-    Object.keys(steps).filter(name => steps[name] === number).forEach(name => fieldError(name, errors[name] || ''));
+    Object.keys(steps).filter(name => steps[name] === number).forEach(name => {
+      fieldError(name, errors[name] || '');
+      if (errors[name]) window.MetoLandingAnalytics?.track('validation_error', { field_name: name, step: number });
+    });
     const first = Object.keys(errors)[0];
     if (first) (fields[first] || $('input[name="theme"]', form))?.focus();
     return !first;
@@ -189,6 +195,8 @@
       showStep(1);
     }
     if (!dialog.open) dialog.showModal();
+    const ctaTarget = trigger?.getAttribute?.('data-analytics-cta') || (trigger ? 'get_started_btn' : 'query_get_started');
+    window.MetoLandingAnalytics?.track('wizard_opened', { target: ctaTarget, step: step, meta: { plan: planSelect.value } });
     document.body.classList.add('wizard-open');
     synchronizeCarousels();
     if (createdEmail) done.focus();
@@ -201,7 +209,12 @@
     const bounds = dialog.getBoundingClientRect();
     if (event.target === dialog && (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom)) dialog.close();
   });
-  dialog.addEventListener('close', () => { document.body.classList.remove('wizard-open'); opener?.focus(); synchronizeCarousels(); });
+  dialog.addEventListener('close', () => {
+    document.body.classList.remove('wizard-open');
+    if (!createdEmail) window.MetoLandingAnalytics?.track('wizard_closed', { step });
+    opener?.focus();
+    synchronizeCarousels();
+  });
   $$('input,select', form).forEach(input => input.addEventListener('input', () => {
     fieldError(input.name, '');
   }));
@@ -237,11 +250,19 @@
   form.addEventListener('submit', async event => {
     event.preventDefault();
     if (pending || createdEmail || !validate(step)) return;
-    if (step < 3) { showStep(step + 1); return; }
+    window.MetoLandingAnalytics?.flushVisibleFields(step);
+    if (step < 3) {
+      window.MetoLandingAnalytics?.track('wizard_step_completed', { step });
+      showStep(step + 1);
+      return;
+    }
     for (const number of [1, 2]) if (!validate(number)) { showStep(number); return; }
+    window.MetoLandingAnalytics?.track('submit_clicked', { step: 3, meta: { plan: planSelect.value } });
     const payload = Object.fromEntries(Object.entries(fields).map(([key, field]) => [key, key.startsWith('password') ? field.value : field.value.trim()]));
     payload.plan = planSelect.value;
     payload.theme = $('input[name="theme"]', form).value;
+    const analyticsCtx = window.MetoLandingAnalytics?.context();
+    if (analyticsCtx) payload.analytics = analyticsCtx;
     pending = true;
     next.disabled = true;
     back.disabled = true;

@@ -144,7 +144,7 @@
         </p>
 
         <div class="hero__actions">
-          <a class="btn btn--primary" href="{{ route('landing', ['get_started' => 1, 'plan' => 'base']) }}" data-start="" data-plan="base">
+          <a class="btn btn--primary" href="{{ route('landing', ['get_started' => 1, 'plan' => 'base']) }}" data-start="" data-plan="base" data-analytics-cta="hero_start_trial">
             <span>Start {{ config('saas.trial_days') }}-Day Free Trial</span>
             <span aria-hidden="true">→</span>
           </a>
@@ -508,7 +508,7 @@
           </ul>
         </div>
 
-        <a class="btn btn--outline" href="{{ route('landing', ['get_started' => 1, 'plan' => 'base']) }}" data-start="" data-plan="base" style="margin-top: 32px; justify-content: center;">
+        <a class="btn btn--outline" href="{{ route('landing', ['get_started' => 1, 'plan' => 'base']) }}" data-start="" data-plan="base" data-analytics-cta="pricing_base" style="margin-top: 32px; justify-content: center;">
           <span>Start Free Trial</span>
         </a>
       </div>
@@ -532,7 +532,7 @@
           </ul>
         </div>
 
-        <a class="btn btn--primary" href="{{ route('landing', ['get_started' => 1, 'plan' => 'pro']) }}" data-start="" data-plan="pro" style="margin-top: 32px; justify-content: center;">
+        <a class="btn btn--primary" href="{{ route('landing', ['get_started' => 1, 'plan' => 'pro']) }}" data-start="" data-plan="pro" data-analytics-cta="pricing_pro" style="margin-top: 32px; justify-content: center;">
           <span>Start Free Trial</span>
           <span aria-hidden="true">→</span>
         </a>
@@ -555,7 +555,7 @@
           </ul>
         </div>
 
-        <a class="btn btn--outline" href="{{ route('landing', ['get_started' => 1, 'plan' => 'enterprise']) }}" data-start="" data-plan="enterprise" style="margin-top: 32px; justify-content: center;">
+        <a class="btn btn--outline" href="{{ route('landing', ['get_started' => 1, 'plan' => 'enterprise']) }}" data-start="" data-plan="enterprise" data-analytics-cta="pricing_enterprise" style="margin-top: 32px; justify-content: center;">
           <span>Start Free Trial</span>
         </a>
       </div>
@@ -665,11 +665,11 @@
         Join hundreds of independent sellers growing their sales on MetoHub. Plans start at just ₹{{ number_format(config('saas.plans.base.monthly_price')) }}/month.
       </p>
       <div style="display: flex; gap: 16px; justify-content: center; flex-wrap: wrap;">
-        <a class="btn btn--primary" href="{{ route('landing', ['get_started' => 1, 'plan' => 'base']) }}" data-start="" data-plan="base" style="padding: 16px 36px; font-size: 16px;">
+        <a class="btn btn--primary" href="{{ route('landing', ['get_started' => 1, 'plan' => 'base']) }}" data-start="" data-plan="base" data-analytics-cta="bottom_create_store" style="padding: 16px 36px; font-size: 16px;">
           <span>Create Your Store Now</span>
           <span aria-hidden="true">→</span>
         </a>
-        <a class="btn btn--outline" href="https://wa.me/918547470675?text=Hi%20MetoHub%20Team%2C%20I%20have%20questions%20about%20starting%20my%20store." target="_blank" rel="noopener" style="border-color: rgba(255,255,255,0.25); color: #FFFDF8; padding: 16px 28px;">
+        <a class="btn btn--outline" href="https://wa.me/918547470675?text=Hi%20MetoHub%20Team%2C%20I%20have%20questions%20about%20starting%20my%20store." target="_blank" rel="noopener" data-analytics-cta="bottom_whatsapp" style="border-color: rgba(255,255,255,0.25); color: #FFFDF8; padding: 16px 28px;">
           <i class="fa-brands fa-whatsapp" style="margin-right: 8px; color: var(--sea);"></i>
           <span>Chat on WhatsApp</span>
         </a>
@@ -718,6 +718,7 @@
 </dialog>
 
 <script id="landing-config" type="application/json">@json($landingConfig)</script>
+<script src="{{ asset('js/metohub-landing-analytics.js') }}?v={{ filemtime(public_path('js/metohub-landing-analytics.js')) }}" defer></script>
 <script src="{{ asset('js/metohub-home.js') }}?v={{ filemtime(public_path('js/metohub-home.js')) }}" defer></script>
 <script>
   document.addEventListener('DOMContentLoaded', () => {

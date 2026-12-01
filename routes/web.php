@@ -76,6 +76,7 @@ Route::get('/security', [App\Http\Controllers\LandingController::class, 'securit
 Route::get('/blogs', [App\Http\Controllers\LandingController::class, 'blogs'])->name('landing.blogs');
 Route::get('/blogs/{id}', [App\Http\Controllers\LandingController::class, 'blogShow'])->name('landing.blog.show');
 Route::post('/demo-request', [App\Http\Controllers\LandingController::class, 'handleDemoRequest'])->middleware('throttle:3,1')->name('demo.request');
+Route::post('/api/landing-analytics/events', [App\Http\Controllers\LandingAnalyticsController::class, 'ingest'])->middleware('throttle:landing-analytics')->name('landing.analytics.events');
 
 Route::post('/payments/razorpay/{tenant}/webhook', App\Http\Controllers\CustomerPaymentWebhookController::class)
     ->whereNumber('tenant')->middleware('throttle:120,1')->name('payment.razorpay.webhook');
@@ -170,6 +171,9 @@ Route::prefix('superadmin')->name('super_admin.')->group(function () {
         Route::get('/themes', [App\Http\Controllers\SuperAdmin\DashboardController::class, 'themes'])->name('themes');
         Route::get('/plans', [App\Http\Controllers\SuperAdmin\DashboardController::class, 'plans'])->name('plans');
         Route::get('/status', [App\Http\Controllers\SuperAdmin\DashboardController::class, 'status'])->name('status');
+        Route::get('/landing-analytics', [App\Http\Controllers\SuperAdmin\LandingAnalyticsController::class, 'index'])->name('landing_analytics');
+        Route::get('/landing-analytics/sessions/{session}', [App\Http\Controllers\SuperAdmin\LandingAnalyticsController::class, 'showSession'])->name('landing_analytics.session');
+        Route::post('/landing-analytics/prune', [App\Http\Controllers\SuperAdmin\LandingAnalyticsController::class, 'prune'])->name('landing_analytics.prune');
 
         // Global Product Images — specific routes MUST come before {id} wildcard
         Route::get('/global-images', [App\Http\Controllers\SuperAdmin\GlobalImageController::class, 'index'])->name('global_images');

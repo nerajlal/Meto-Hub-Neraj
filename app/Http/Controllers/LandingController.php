@@ -7,8 +7,9 @@ use Illuminate\Support\Facades\Mail;
 
 class LandingController extends Controller
 {
-    public function homepage()
+    public function homepage(?Request $request = null)
     {
+        $request = $request ?? request();
         $profiles = config('demo_storefronts', []);
         $tenants = \App\Models\Tenant::whereIn('slug', array_keys($profiles))->get()->keyBy('slug');
         $demos = collect($profiles)->map(function ($profile, $slug) use ($tenants) {
@@ -19,6 +20,7 @@ class LandingController extends Controller
             'signupThemes' => collect(app(\App\Services\ThemeAvailability::class)->available())->map(fn ($theme) => $theme['name'])->all(),
             'plans' => config('saas.plans'), 'trialDays' => config('saas.trial_days'),
             'register' => route('saas.register'), 'resend' => route('saas.verification.resend'),
+            'analytics' => app(\App\Services\LandingAnalytics::class)->pageConfig($request),
         ];
 
         $reviews = collect(config('landing_reviews', []))->filter(function ($review) {
