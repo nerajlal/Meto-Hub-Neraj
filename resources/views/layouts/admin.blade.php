@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>{{ $currentTenant->name ?? 'VESPR' }} Admin - @yield('title', 'Dashboard')</title>
     <link rel="icon" href="{{ isset($currentTenant) && $currentTenant->favicon ? Storage::url($currentTenant->favicon) : 'data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>S</text></svg>' }}">
     @if(isset($currentTenant))
@@ -136,6 +136,9 @@
                 z-index: 1050;
                 width: 240px;
                 box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
+            }
+            .content-scroll {
+                padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
             }
         }
 
@@ -271,6 +274,8 @@
             </main>
         </div>
     </div>
+
+    @include('admin.partials.mobile_nav')
 
     <!-- Bootstrap Bundle JS -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>

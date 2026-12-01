@@ -47,8 +47,8 @@ class AppServiceProvider extends ServiceProvider
             $view->with('storefrontTheme', app(\App\Services\StorefrontTheme::class)->current());
         });
 
-        // Share pending orders count with sidebar
-        \Illuminate\Support\Facades\View::composer('admin.partials.sidebar', function ($view) {
+        // Share pending orders count with sidebar and mobile nav
+        \Illuminate\Support\Facades\View::composer(['admin.partials.sidebar', 'admin.partials.mobile_nav'], function ($view) {
             $pendingOrdersCount = \App\Models\Order::where('status', 'pending')->count();
             $view->with('pendingOrdersCount', $pendingOrdersCount);
         });
