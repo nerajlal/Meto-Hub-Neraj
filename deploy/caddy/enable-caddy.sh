@@ -112,6 +112,15 @@ if [[ "$bad_code" != 403 ]]; then
     false
 fi
 
+# Record whether legacy Glov upstreams are active before switching Nginx -> Caddy
+GLOV_CHECK_DOMAINS=()
+if curl -fsS --max-time 3 http://127.0.0.1:8003/ >/dev/null 2>&1; then
+    GLOV_CHECK_DOMAINS+=(glovstore.metora.in)
+fi
+if curl -fsS --max-time 3 http://127.0.0.1:8002/ >/dev/null 2>&1; then
+    GLOV_CHECK_DOMAINS+=(test-glovstore.metora.in)
+fi
+
 # Install Caddyfile, disable Nginx, and start Caddy
 install -m 644 -o root -g root "$TMP_CADDY" /etc/caddy/Caddyfile
 rm -f "$TMP_CADDY"
@@ -127,8 +136,8 @@ if [[ -x /opt/metohub-acme/source/acme.sh ]]; then
         --reloadcmd 'caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile && systemctl reload caddy' >/dev/null 2>&1 || true
 fi
 
-# Verify HTTPS routing for platform hosts
-for domain in metohub.cloud test.metohub.cloud glovstore.metora.in test-glovstore.metora.in; do
+# Verify HTTPS routing for MetoHub (and any active Glov apps)
+for domain in metohub.cloud test.metohub.cloud "${GLOV_CHECK_DOMAINS[@]}"; do
     echo "Verifying https://$domain/"
     curl -fsS --retry 8 --retry-all-errors --retry-delay 2 --max-time 30 --resolve "$domain:443:127.0.0.1" "https://$domain/" >/dev/null
 done
