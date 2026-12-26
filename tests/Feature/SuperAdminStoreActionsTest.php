@@ -62,4 +62,21 @@ class SuperAdminStoreActionsTest extends TestCase
         $this->delete($url, ['confirm_name' => $tenant->name])->assertSessionHasNoErrors();
         $this->assertSoftDeleted($tenant);
     }
+
+    public function test_superadmin_can_update_store_plan_and_merchants_are_forbidden(): void
+    {
+        $tenant = Tenant::create(['name' => 'Plan store', 'plan' => 'base']);
+        $admin = User::factory()->create(['tenant_id' => $tenant->id, 'type' => 'admin']);
+        $url = '/superadmin/tenants/'.$tenant->id.'/plan';
+
+        $this->actingAs($admin)->patchJson($url, ['plan' => 'pro'])->assertForbidden();
+        $this->assertSame('base', $tenant->fresh()->plan);
+
+        $this->loginSuperadmin();
+        $this->get('/superadmin/tenants')->assertOk()->assertSee('Edit plan');
+        $this->get('/superadmin/tenants/'.$tenant->id)->assertOk()->assertSee('Edit plan');
+        $this->patchJson($url, ['plan' => 'invented_plan'])->assertUnprocessable();
+        $this->patch($url, ['plan' => 'enterprise', 'reason' => 'Manual upgrade'])->assertRedirect()->assertSessionHasNoErrors();
+        $this->assertSame('enterprise', $tenant->fresh()->plan);
+    }
 }

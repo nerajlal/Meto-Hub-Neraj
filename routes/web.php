@@ -160,6 +160,7 @@ Route::prefix('superadmin')->name('super_admin.')->group(function () {
         Route::patch('/tenants/{id}/freeze', [App\Http\Controllers\SuperAdmin\DashboardController::class, 'freezeTenant'])->name('tenants.freeze');
         Route::delete('/tenants/{id}', [App\Http\Controllers\SuperAdmin\DashboardController::class, 'deleteTenant'])->name('tenants.delete');
         Route::patch('/tenants/{id}/trial', [App\Http\Controllers\SuperAdmin\DashboardController::class, 'updateTrial'])->middleware('throttle:20,1')->name('tenants.trial.update');
+        Route::patch('/tenants/{id}/plan', [App\Http\Controllers\SuperAdmin\DashboardController::class, 'updatePlan'])->middleware('throttle:20,1')->name('tenants.plan.update');
         Route::get('/tenants', [App\Http\Controllers\SuperAdmin\DashboardController::class, 'tenants'])->name('tenants');
         Route::post('/tenants/{id}/billing/refresh', [App\Http\Controllers\SuperAdmin\DashboardController::class, 'refreshBilling'])->middleware('throttle:10,1')->name('tenants.billing.refresh');
         Route::get('/tenants/{id}', [App\Http\Controllers\SuperAdmin\DashboardController::class, 'showTenant'])->name('tenants.show');

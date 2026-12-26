@@ -136,6 +136,34 @@ class DashboardController extends Controller
         return back()->with('success', 'Store trial end updated. Subscription billing dates are unchanged.');
     }
 
+    public function updatePlan(Request $request, $id)
+    {
+        $validated = $request->validate([
+            'plan' => ['required', \Illuminate\Validation\Rule::in(array_keys(config('saas.plans')))],
+            'reason' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        $tenant = \App\Models\Tenant::findOrFail($id);
+        $previousPlan = $tenant->plan;
+        $tenant->forceFill(['plan' => $validated['plan']])->save();
+
+        \Illuminate\Support\Facades\Log::info('Superadmin store plan updated', [
+            'tenant_id' => $tenant->id,
+            'actor_id' => $request->user()->id,
+            'previous_plan' => $previousPlan,
+            'new_plan' => $validated['plan'],
+            'reason' => $validated['reason'] ?? null,
+        ]);
+
+        $planName = config('saas.plans.'.$validated['plan'].'.name', ucfirst($validated['plan']));
+        $message = "Store plan updated to {$planName}.";
+        if ($tenant->razorpay_subscription_id && ! in_array($tenant->subscription_status, ['cancelled', 'completed', 'expired'], true)) {
+            $message .= ' Note: an active gateway subscription is attached; billing sync follows the subscribed gateway plan unless updated or cancelled.';
+        }
+
+        return back()->with('success', $message);
+    }
+
     public function tenants(Request $request, \App\Services\SuperAdminStoreOverview $overview)
     {
         $filters = $this->storeFilters($request);
