@@ -11,7 +11,9 @@ class IdentifyStorefrontTenant
 {
     public function handle(Request $request, Closure $next): Response
     {
-        $hostTenant = app(\App\Services\IntegrationDomainVerification::class)->isPlatformHost($request->getHost()) ? null : Tenant::where('domain', $request->getHost())->first();
+        $domains = app(\App\Services\StoreDomains::class);
+        $requestHost = $domains->normalizeHost($request->getHost());
+        $hostTenant = $domains->resolveHostTenant($requestHost);
         $slug = $request->route('store_slug') ?? $request->query('store');
         $slugTenant = null;
         if ($slug !== null) {
@@ -64,7 +66,12 @@ class IdentifyStorefrontTenant
             }
         }
 
-        if ($hostTenant) abort_unless($access->storefrontDomainAvailable($tenant), 403, 'This store’s custom domain is not available on its current plan.');
+        if ($hostTenant) {
+            abort_unless($access->storefrontDomainAvailable($hostTenant), 403, 'This store’s custom domain is not available on its current plan.');
+            if ($request->isMethodSafe() && $hostTenant->domain && $requestHost !== $domains->normalizeHost($hostTenant->domain)) {
+                return redirect()->away($request->getScheme().'://'.$hostTenant->domain.$request->getRequestUri(), 301);
+            }
+        }
 
         $user = $request->user();
         if ($user && $user->type !== 'super_admin') {

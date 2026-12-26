@@ -103,7 +103,13 @@
                             @if($tenant->domain)
                                 <span class="badge bg-success-subtle text-success border border-success-subtle px-2.5 py-1.5 rounded-pill" style="font-size: 11px;">
                                     <i class="fa-solid fa-circle-check me-1"></i>
-                                    {{ $isPlatformSubdomain && config('store_domains.wildcard_ready') ? 'Subdomain configured' : 'Saved — setup required' }}
+                                    @if($isPlatformSubdomain && config('store_domains.wildcard_ready'))
+                                        Subdomain configured
+                                    @elseif(!$isPlatformSubdomain && config('store_domains.auto_custom_domain_tls'))
+                                        Saved — automatic HTTPS active once DNS points here
+                                    @else
+                                        Saved — setup required
+                                    @endif
                                 </span>
                             @else
                                 <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle px-2.5 py-1.5 rounded-pill" style="font-size: 11px;">
@@ -132,7 +138,13 @@
                 @else
                     <h4 class="h5 fw-bold mb-4 text-primary" style="font-family: 'Playfair Display', serif;">DNS Setup Instructions</h4>
                     
-                    <p class="text-secondary small mb-4" style="line-height: 1.6;">Saving a custom domain does not activate it. Configure DNS, verify ownership, and ask the platform operator to provision HTTPS before sharing it. Add these DNS records at your domain provider:</p>
+                    <p class="text-secondary small mb-4" style="line-height: 1.6;">
+                        @if(config('store_domains.auto_custom_domain_tls'))
+                            Add these DNS records at your domain provider (GoDaddy, Namecheap, Cloudflare, etc.). HTTPS is issued automatically on your first visit once DNS propagates.
+                        @else
+                            Saving a custom domain does not activate it. Configure DNS, verify ownership, and ask the platform operator to provision HTTPS before sharing it. Add these DNS records at your domain provider:
+                        @endif
+                    </p>
                     
                     <div class="mb-4">
                         <h5 class="small fw-semibold text-dark mb-2">1. Pointing Root Domain (A Record)</h5>

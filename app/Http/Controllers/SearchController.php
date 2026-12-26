@@ -11,7 +11,7 @@ class SearchController extends Controller
 {
     private function hostTenant(): ?Tenant
     {
-        $tenant = app(\App\Services\IntegrationDomainVerification::class)->isPlatformHost(request()->getHost()) ? null : Tenant::where('domain', request()->getHost())->first();
+        $tenant = app(\App\Services\StoreDomains::class)->resolveHostTenant(request()->getHost());
         if ($tenant) {
             abort_unless(app(\App\Services\PlanAccess::class)->storefrontDomainAvailable($tenant), 403);
         }

@@ -21,6 +21,8 @@ Route::get('/sitemap.xml', [App\Http\Controllers\SearchController::class, 'index
 Route::get('/store/{store_slug}/sitemap.xml', [App\Http\Controllers\SearchController::class, 'index']);
 Route::get('/store/{store_slug}/sitemap/{type}/{page}.xml', [App\Http\Controllers\SearchController::class, 'part'])->whereIn('type', ['pages','products','collections'])->whereNumber('page');
 
+Route::get('/internal/caddy/allow-domain', App\Http\Controllers\CaddyDomainController::class)->name('internal.caddy.allow-domain');
+
 Route::get('/', function (Illuminate\Http\Request $request) {
     $host = $request->getHost();
     // If it's a known main domain, show the SaaS landing page
@@ -32,9 +34,8 @@ Route::get('/', function (Illuminate\Http\Request $request) {
         return app(\App\Http\Controllers\LandingController::class)->homepage();
     }
 
-    // Otherwise, assume it's a custom domain and dispatch to the tenant storefront
-    // Apply the tenant identification middleware logic manually or just forward to PageController
-    $tenant = app(\App\Services\IntegrationDomainVerification::class)->isPlatformHost($host) ? null : \App\Models\Tenant::where('domain', $host)->first();
+    // Otherwise, assume it's a custom domain or store subdomain and dispatch to the tenant storefront
+    $tenant = app(\App\Services\StoreDomains::class)->resolveHostTenant($host);
     if ($tenant) {
         return app(\App\Http\Middleware\IdentifyStorefrontTenant::class)->handle($request,
             fn ($request) => response(app(\App\Http\Controllers\PageController::class)->home($request)));

@@ -29,12 +29,16 @@ class SettingController extends Controller
         $tenant = Tenant::findOrFail($tenantId);
 
         if (is_string($request->input('domain'))) {
-            $request->merge(['domain' => strtolower(trim($request->input('domain')))]);
+            $request->merge(['domain' => app(\App\Services\StoreDomains::class)->normalizeHost($request->input('domain'))]);
         }
         $request->validate([
-            'domain' => ['nullable', 'string', 'max:253', 'unique:tenants,domain,'.$tenantId, function ($attribute, $value, $fail) use ($tenant) {
+            'domain' => ['nullable', 'string', 'max:253', 'unique:tenants,domain,'.$tenantId, function ($attribute, $value, $fail) use ($tenant, $tenantId) {
                 if (! $value) return;
                 $domains = app(\App\Services\StoreDomains::class);
+                if ($domains->domainConflictExists($value, (int) $tenantId)) {
+                    $fail('This domain is already connected to another store.');
+                    return;
+                }
                 if ($domains->withinNamespace($value)) {
                     if (! $domains->availableHostname($value)) {
                         $fail('Choose an available, non-reserved subdomain with up to 63 lowercase letters, numbers, or hyphens.');

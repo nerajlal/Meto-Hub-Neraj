@@ -1,0 +1,84 @@
+{
+	email metohub@metora.in
+	on_demand_tls {
+		ask http://127.0.0.1:8892/internal/caddy/allow-domain?token=__CADDY_ASK_SECRET__
+	}
+}
+
+metohub.cloud {
+	request_body {
+		max_size 36MB
+	}
+	reverse_proxy 127.0.0.1:8892 {
+		header_up X-Real-IP {remote_host}
+		transport http {
+			read_timeout 120s
+		}
+	}
+}
+
+*.metohub.cloud {
+	tls /etc/nginx/metohub-wildcard/fullchain.pem /etc/nginx/metohub-wildcard/privkey.pem
+	request_body {
+		max_size 36MB
+	}
+	reverse_proxy 127.0.0.1:8892 {
+		header_up X-Real-IP {remote_host}
+		transport http {
+			read_timeout 120s
+		}
+	}
+}
+
+test.metohub.cloud {
+	request_body {
+		max_size 36MB
+	}
+	header X-Robots-Tag "noindex, nofollow"
+	reverse_proxy 127.0.0.1:8893 {
+		header_up X-Real-IP {remote_host}
+		transport http {
+			read_timeout 120s
+		}
+	}
+}
+
+glovstore.metora.in {
+	request_body {
+		max_size 36MB
+	}
+	reverse_proxy 127.0.0.1:8003 {
+		header_up X-Real-IP {remote_host}
+		transport http {
+			read_timeout 120s
+		}
+	}
+}
+
+test-glovstore.metora.in {
+	request_body {
+		max_size 36MB
+	}
+	header X-Robots-Tag "noindex, nofollow"
+	reverse_proxy 127.0.0.1:8002 {
+		header_up X-Real-IP {remote_host}
+		transport http {
+			read_timeout 120s
+		}
+	}
+}
+
+https:// {
+	tls {
+		on_demand
+	}
+	request_body {
+		max_size 36MB
+	}
+	reverse_proxy 127.0.0.1:8892 {
+		header_up X-Real-IP {remote_host}
+		transport http {
+			read_timeout 120s
+		}
+	}
+}
