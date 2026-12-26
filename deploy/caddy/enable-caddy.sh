@@ -85,18 +85,20 @@ recover() {
     systemctl stop caddy >/dev/null 2>&1 || true
     systemctl disable caddy >/dev/null 2>&1 || true
     cp -p "$BACKUP/app.env" "$BASE/shared/app.env"
-    cd "$BASE/runtime" && docker compose up -d --no-deps --no-build --pull never --force-recreate app worker scheduler >/dev/null 2>&1 || true
-    cd "$BASE/runtime" && docker compose up -d --no-deps --no-build --pull never --force-recreate --wait --wait-timeout 180 web >/dev/null 2>&1 || true
+    cd "$BASE/runtime" && docker compose --project-name metohub-next-test up -d --no-deps --no-build --pull never --force-recreate app >/dev/null 2>&1 || true
+    cd "$BASE/runtime" && docker compose --project-name metohub-next-test up -d --no-deps --no-build --pull never --force-recreate --wait --wait-timeout 180 web >/dev/null 2>&1 || true
+    cd "$BASE/runtime" && docker compose --project-name metohub-next-test up -d --no-deps --no-build --pull never --force-recreate worker scheduler >/dev/null 2>&1 || true
     systemctl enable --now nginx >/dev/null 2>&1 || true
     rm -f "$TMP_CADDY"
     exit "$result"
 }
 trap recover ERR
 
-# Recreate production app AND web containers so updated env loads and container nginx resolves the new app IP
+# Recreate production app AND web containers first (before worker's 300s grace period)
 cd "$BASE/runtime"
-docker compose up -d --no-deps --no-build --pull never --force-recreate app worker scheduler
-docker compose up -d --no-deps --no-build --pull never --force-recreate --wait --wait-timeout 180 web
+docker compose --project-name metohub-next-test up -d --no-deps --no-build --pull never --force-recreate app
+docker compose --project-name metohub-next-test up -d --no-deps --no-build --pull never --force-recreate --wait --wait-timeout 180 web
+docker compose --project-name metohub-next-test up -d --no-deps --no-build --pull never --force-recreate worker scheduler
 
 # Verify allow-domain rejects unauthorized host with 403 and accepts metohub.cloud with 200
 ok_code=$(curl -sS --retry 5 --retry-delay 1 -o /dev/null -w '%{http_code}' "http://127.0.0.1:8892/internal/caddy/allow-domain?token=$SECRET&domain=metohub.cloud")
