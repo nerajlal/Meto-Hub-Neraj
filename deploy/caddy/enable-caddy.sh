@@ -81,27 +81,34 @@ caddy validate --config "$TMP_CADDY" --adapter caddyfile
 recover() {
     result=$?
     trap - ERR
-    echo "Cutover failed; restoring previous Nginx and environment. Backup: $BACKUP"
+    echo "Cutover failed; restoring previous Nginx and environment. Backup: $BACKUP" >&2
     systemctl stop caddy >/dev/null 2>&1 || true
     systemctl disable caddy >/dev/null 2>&1 || true
     cp -p "$BACKUP/app.env" "$BASE/shared/app.env"
     cd "$BASE/runtime" && docker compose up -d --no-deps --no-build --pull never --force-recreate app worker scheduler >/dev/null 2>&1 || true
+    cd "$BASE/runtime" && docker compose up -d --no-deps --no-build --pull never --force-recreate --wait --wait-timeout 180 web >/dev/null 2>&1 || true
     systemctl enable --now nginx >/dev/null 2>&1 || true
     rm -f "$TMP_CADDY"
     exit "$result"
 }
 trap recover ERR
 
-# Recreate production app containers so CADDY_TLS_ASK_SECRET and STOREFRONT_AUTO_DOMAIN_TLS take effect
+# Recreate production app AND web containers so updated env loads and container nginx resolves the new app IP
 cd "$BASE/runtime"
 docker compose up -d --no-deps --no-build --pull never --force-recreate app worker scheduler
+docker compose up -d --no-deps --no-build --pull never --force-recreate --wait --wait-timeout 180 web
 
-# Wait briefly for app container and verify allow-domain rejects unauthorized host with 403 and accepts metohub.cloud with 200
-sleep 2
-ok_code=$(curl -sS -o /dev/null -w '%{http_code}' "http://127.0.0.1:8892/internal/caddy/allow-domain?token=$SECRET&domain=metohub.cloud")
-[[ "$ok_code" == 200 ]] || { echo "Expected 200 from allow-domain for metohub.cloud, got $ok_code"; exit 1; }
-bad_code=$(curl -sS -o /dev/null -w '%{http_code}' "http://127.0.0.1:8892/internal/caddy/allow-domain?token=$SECRET&domain=unconfigured-check.invalid")
-[[ "$bad_code" == 403 ]] || { echo "Expected 403 from allow-domain for unknown domain, got $bad_code"; exit 1; }
+# Verify allow-domain rejects unauthorized host with 403 and accepts metohub.cloud with 200
+ok_code=$(curl -sS --retry 5 --retry-delay 1 -o /dev/null -w '%{http_code}' "http://127.0.0.1:8892/internal/caddy/allow-domain?token=$SECRET&domain=metohub.cloud")
+if [[ "$ok_code" != 200 ]]; then
+    echo "Expected 200 from allow-domain for metohub.cloud, got $ok_code" >&2
+    false
+fi
+bad_code=$(curl -sS --retry 5 --retry-delay 1 -o /dev/null -w '%{http_code}' "http://127.0.0.1:8892/internal/caddy/allow-domain?token=$SECRET&domain=unconfigured-check.invalid")
+if [[ "$bad_code" != 403 ]]; then
+    echo "Expected 403 from allow-domain for unknown domain, got $bad_code" >&2
+    false
+fi
 
 # Install Caddyfile, disable Nginx, and start Caddy
 install -m 644 -o root -g root "$TMP_CADDY" /etc/caddy/Caddyfile
@@ -126,7 +133,10 @@ done
 
 # Verify unassigned wildcard still returns 404
 wc_code=$(curl -sS --resolve wildcard-check-unassigned.metohub.cloud:443:127.0.0.1 -o /dev/null -w '%{http_code}' https://wildcard-check-unassigned.metohub.cloud/)
-[[ "$wc_code" == 404 ]] || { echo "Expected 404 for unassigned wildcard subdomain, got $wc_code"; exit 1; }
+if [[ "$wc_code" != 404 ]]; then
+    echo "Expected 404 for unassigned wildcard subdomain, got $wc_code" >&2
+    false
+fi
 
 trap - ERR
 echo "Caddy On-Demand TLS is now live. Any active Pro/Enterprise/Trial store custom domain will provision HTTPS automatically. Backup: $BACKUP"
