@@ -5,6 +5,8 @@
 @section('content')
 @php
     $currency = $currentTenant->currency ?? '₹';
+    $initialTaxRate = round((float) (($posTax['gst_rate'] ?? 0) + ($posTax['sgst_rate'] ?? 0)), 2);
+    $initialTaxEnabled = (bool) ($posTax['enabled'] ?? false);
 @endphp
 
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
@@ -12,7 +14,14 @@
         <h1 class="h3 fw-bold text-primary mb-1">Offline Store Billing</h1>
         <p class="text-muted small mb-0">Bill walk-in customers and deduct inventory automatically in real time.</p>
     </div>
-    <div class="d-flex gap-2">
+    <div class="d-flex flex-wrap gap-2">
+        <button type="button" id="posTaxSettingsBtn" class="btn btn-white border shadow-sm fw-medium d-flex align-items-center gap-2" style="font-size: 13px; border-radius: 6px;" data-bs-toggle="modal" data-bs-target="#posTaxModal">
+            <i class="fa-solid fa-percent"></i>
+            <span>Tax Settings</span>
+            <span id="posTaxHeaderBadge" class="badge {{ $initialTaxEnabled && $initialTaxRate > 0 ? 'bg-success bg-opacity-10 text-success' : 'bg-secondary bg-opacity-10 text-secondary' }}">
+                {{ $initialTaxEnabled ? ($initialTaxRate > 0 ? 'ON · '.$initialTaxRate.'%' : 'ON · 0%') : 'OFF' }}
+            </span>
+        </button>
         <a href="{{ route('admin.orders', ['tenant' => request()->route('tenant')]) }}" class="btn btn-white border shadow-sm fw-medium d-flex align-items-center gap-2" style="font-size: 13px; border-radius: 6px;">
             <i class="fa-solid fa-inbox"></i> All Orders
         </a>
@@ -160,6 +169,7 @@
                     <label for="posDiscountInput" class="mb-0">Discount ({{ $currency }})</label>
                     <input type="number" class="form-control form-control-sm text-end" id="posDiscountInput" name="discount_amount" value="{{ old('discount_amount', 0) }}" min="0" step="0.01" style="width: 110px;">
                 </div>
+                <div id="posTaxSummaryRows"></div>
                 <div class="d-flex justify-content-between fw-bold fs-5 text-dark mt-2 pt-2 border-top">
                     <span>Total Payable</span>
                     <span id="posGrandTotal">{{ $currency }}0.00</span>
@@ -254,9 +264,54 @@
     </div>
 </div>
 
+<!-- POS Tax Settings Modal -->
+<div class="modal fade" id="posTaxModal" tabindex="-1" aria-labelledby="posTaxModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <form id="posTaxForm" method="POST" action="{{ route('admin.pos-billing.tax-settings', ['tenant' => request()->route('tenant')]) }}" class="modal-content border-0 shadow">
+            @csrf
+            <div class="modal-header border-bottom">
+                <h2 class="modal-title h6 fw-bold" id="posTaxModalLabel">POS Tax Settings (GST / SGST)</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div id="posTaxErrorAlert" class="alert alert-danger py-2 px-3 small d-none" role="alert"></div>
+                <div class="d-flex justify-content-between align-items-center bg-light rounded p-3 mb-3">
+                    <div>
+                        <div class="fw-semibold text-dark small">Apply Taxes on POS Bills</div>
+                        <div class="text-muted" style="font-size: 12px;">Turn on to automatically add GST and SGST on counter bills.</div>
+                    </div>
+                    <div class="form-check form-switch m-0">
+                        <input class="form-check-input" type="checkbox" role="switch" id="posTaxEnabledSwitch" name="enabled" value="1" {{ $initialTaxEnabled ? 'checked' : '' }} style="width: 2.6em; height: 1.35em; cursor: pointer;">
+                    </div>
+                </div>
+
+                <div class="row g-3" id="posTaxRateFields">
+                    <div class="col-6">
+                        <label for="posTaxGstInput" class="form-label small fw-semibold">GST / CGST (%)</label>
+                        <input type="number" class="form-control" id="posTaxGstInput" name="gst_rate" min="0" max="100" step="0.01" value="{{ $posTax['gst_rate'] ?? 0 }}" placeholder="e.g. 9">
+                    </div>
+                    <div class="col-6">
+                        <label for="posTaxSgstInput" class="form-label small fw-semibold">SGST (%)</label>
+                        <input type="number" class="form-control" id="posTaxSgstInput" name="sgst_rate" min="0" max="100" step="0.01" value="{{ $posTax['sgst_rate'] ?? 0 }}" placeholder="e.g. 9">
+                    </div>
+                </div>
+
+                <div id="posTaxPreviewText" class="small text-muted mt-3"></div>
+            </div>
+            <div class="modal-footer border-top">
+                <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Close</button>
+                <button type="submit" id="posTaxSaveBtn" class="btn btn-sm btn-dark fw-medium px-3">Save Tax Settings</button>
+            </div>
+        </form>
+    </div>
+</div>
+
 <script>
     const posCurrency = @json($currency);
     const posCatalog = @json($catalog);
+    let posTaxConfig = @json($posTax);
+    const posTaxUpdateUrl = @json(route('admin.pos-billing.tax-settings', ['tenant' => request()->route('tenant')]));
+    const posCsrfToken = @json(csrf_token());
     const posCart = new Map();
     const selectedVariants = new Map();
 
@@ -376,6 +431,44 @@
         });
     }
 
+    function formatTaxRateLabel(rate) {
+        return Number(rate).toFixed(2).replace(/\.?0+$/, '');
+    }
+
+    function updateTaxBadgeAndPreview() {
+        const badge = document.getElementById('posTaxHeaderBadge');
+        const totalRate = Math.round(((Number(posTaxConfig.gst_rate) || 0) + (Number(posTaxConfig.sgst_rate) || 0)) * 100) / 100;
+        if (posTaxConfig.enabled) {
+            badge.className = 'badge bg-success bg-opacity-10 text-success';
+            badge.textContent = `ON · ${formatTaxRateLabel(totalRate)}%`;
+        } else {
+            badge.className = 'badge bg-secondary bg-opacity-10 text-secondary';
+            badge.textContent = 'OFF';
+        }
+    }
+
+    function updateTaxModalPreview() {
+        const enabled = document.getElementById('posTaxEnabledSwitch').checked;
+        const gstInput = document.getElementById('posTaxGstInput');
+        const sgstInput = document.getElementById('posTaxSgstInput');
+        const rateFields = document.getElementById('posTaxRateFields');
+        const preview = document.getElementById('posTaxPreviewText');
+
+        const gst = Math.max(0, Number(gstInput.value) || 0);
+        const sgst = Math.max(0, Number(sgstInput.value) || 0);
+        const combined = Math.round((gst + sgst) * 100) / 100;
+
+        rateFields.style.opacity = enabled ? '1' : '0.55';
+        gstInput.disabled = !enabled;
+        sgstInput.disabled = !enabled;
+
+        if (!enabled) {
+            preview.textContent = 'Tax is turned off — 0% tax will be added to POS bills.';
+        } else {
+            preview.textContent = `Combined POS tax: ${formatTaxRateLabel(combined)}% (GST ${formatTaxRateLabel(gst)}% + SGST ${formatTaxRateLabel(sgst)}%).`;
+        }
+    }
+
     function renderTotalsOnly() {
         let subtotal = 0;
         let totalUnits = 0;
@@ -385,7 +478,25 @@
         });
 
         const discount = Math.max(0, Number(discountInput.value) || 0);
-        const total = Math.max(0, subtotal - discount);
+        const taxable = Math.max(0, subtotal - discount);
+
+        const gstRate = posTaxConfig.enabled ? (Number(posTaxConfig.gst_rate) || 0) : 0;
+        const sgstRate = posTaxConfig.enabled ? (Number(posTaxConfig.sgst_rate) || 0) : 0;
+        const gstAmount = gstRate > 0 ? Math.round((taxable * (gstRate / 100)) * 100) / 100 : 0;
+        const sgstAmount = sgstRate > 0 ? Math.round((taxable * (sgstRate / 100)) * 100) / 100 : 0;
+        const total = Math.round((taxable + gstAmount + sgstAmount) * 100) / 100;
+
+        const taxRowsEl = document.getElementById('posTaxSummaryRows');
+        let taxHtml = '';
+        if (posTaxConfig.enabled && (gstRate > 0 || sgstRate > 0)) {
+            if (gstRate > 0) {
+                taxHtml += `<div class="d-flex justify-content-between small text-secondary mb-1"><span>GST (${formatTaxRateLabel(gstRate)}%)</span><span>${posCurrency}${gstAmount.toFixed(2)}</span></div>`;
+            }
+            if (sgstRate > 0) {
+                taxHtml += `<div class="d-flex justify-content-between small text-secondary mb-1"><span>SGST (${formatTaxRateLabel(sgstRate)}%)</span><span>${posCurrency}${sgstAmount.toFixed(2)}</span></div>`;
+            }
+        }
+        taxRowsEl.innerHTML = taxHtml;
 
         document.getElementById('posItemCount').textContent = String(totalUnits);
         document.getElementById('posSubtotal').textContent = `${posCurrency}${subtotal.toFixed(2)}`;
@@ -574,6 +685,63 @@
     collectionFilter.addEventListener('change', renderProducts);
     discountInput.addEventListener('input', renderTotalsOnly);
 
+    const posTaxEnabledSwitch = document.getElementById('posTaxEnabledSwitch');
+    const posTaxGstInput = document.getElementById('posTaxGstInput');
+    const posTaxSgstInput = document.getElementById('posTaxSgstInput');
+    const posTaxForm = document.getElementById('posTaxForm');
+    const posTaxErrorAlert = document.getElementById('posTaxErrorAlert');
+    const posTaxSaveBtn = document.getElementById('posTaxSaveBtn');
+
+    [posTaxEnabledSwitch, posTaxGstInput, posTaxSgstInput].forEach((el) => {
+        el.addEventListener('input', updateTaxModalPreview);
+        el.addEventListener('change', updateTaxModalPreview);
+    });
+
+    posTaxForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        posTaxErrorAlert.classList.add('d-none');
+        posTaxSaveBtn.disabled = true;
+
+        try {
+            const response = await fetch(posTaxUpdateUrl, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': posCsrfToken,
+                },
+                body: JSON.stringify({
+                    enabled: posTaxEnabledSwitch.checked,
+                    gst_rate: Number(posTaxGstInput.value) || 0,
+                    sgst_rate: Number(posTaxSgstInput.value) || 0,
+                }),
+            });
+            const data = await response.json();
+            if (!response.ok) {
+                const msg = data.message || 'Unable to save tax settings.';
+                posTaxErrorAlert.textContent = msg;
+                posTaxErrorAlert.classList.remove('d-none');
+                return;
+            }
+            posTaxConfig = data.pos_tax;
+            updateTaxBadgeAndPreview();
+            renderTotalsOnly();
+
+            if (window.bootstrap && window.bootstrap.Modal) {
+                const modalEl = document.getElementById('posTaxModal');
+                const modalInstance = window.bootstrap.Modal.getInstance(modalEl) || new window.bootstrap.Modal(modalEl);
+                modalInstance.hide();
+            }
+        } catch (err) {
+            posTaxErrorAlert.textContent = 'Network error while saving tax settings.';
+            posTaxErrorAlert.classList.remove('d-none');
+        } finally {
+            posTaxSaveBtn.disabled = false;
+        }
+    });
+
+    updateTaxBadgeAndPreview();
+    updateTaxModalPreview();
     renderProducts();
     renderCart();
 </script>

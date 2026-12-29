@@ -242,6 +242,7 @@ Route::prefix('{tenant}/admin')->name('admin.')->middleware(['identify_tenant', 
 
     Route::get('/pos-billing', [App\Http\Controllers\Admin\PosBillingController::class, 'index'])->name('pos-billing');
     Route::post('/pos-billing', [App\Http\Controllers\Admin\PosBillingController::class, 'store'])->name('pos-billing.store');
+    Route::post('/pos-billing/tax-settings', [App\Http\Controllers\Admin\PosBillingController::class, 'updateTaxSettings'])->name('pos-billing.tax-settings');
 
     Route::get('/collections', [App\Http\Controllers\Admin\CollectionController::class, 'index'])->name('collections');
     Route::get('/collections/create', [App\Http\Controllers\Admin\CollectionController::class, 'create'])->name('collections.create');

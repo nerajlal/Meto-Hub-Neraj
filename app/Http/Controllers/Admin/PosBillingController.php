@@ -7,19 +7,39 @@ use App\Models\Collection;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Product;
+use App\Models\Tenant;
 use App\Models\User;
 use App\Services\ManualOrderStock;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class PosBillingController extends Controller
 {
+    private function posTaxConfig(Tenant $tenant): array
+    {
+        return [
+            'enabled' => (bool) ($tenant->pos_tax_enabled ?? false),
+            'gst_rate' => round((float) ($tenant->pos_gst_rate ?? 0), 2),
+            'sgst_rate' => round((float) ($tenant->pos_sgst_rate ?? 0), 2),
+        ];
+    }
+
+    private function formatRate(float $rate): string
+    {
+        $formatted = rtrim(rtrim(number_format($rate, 2, '.', ''), '0'), '.');
+
+        return $formatted === '' ? '0' : $formatted;
+    }
+
     /** Show the offline counter POS billing screen and recent counter bills. */
     public function index(Request $request)
     {
         $tenantId = (int) $request->attributes->get('resolved_tenant_id');
+        $tenant = Tenant::findOrFail($tenantId);
+        $posTax = $this->posTaxConfig($tenant);
 
         $products = Product::where('tenant_id', $tenantId)
             ->where('status', 'active')
@@ -74,8 +94,55 @@ class PosBillingController extends Controller
             'collections',
             'customers',
             'recentBills',
-            'lastBill'
+            'lastBill',
+            'posTax'
         ));
+    }
+
+    /** Save POS GST / SGST tax toggle and rates for this store. */
+    public function updateTaxSettings(Request $request)
+    {
+        $tenantId = (int) $request->attributes->get('resolved_tenant_id');
+        $tenant = Tenant::findOrFail($tenantId);
+
+        $validated = $request->validate([
+            'enabled' => 'nullable|boolean',
+            'gst_rate' => 'nullable|numeric|min:0|max:100',
+            'sgst_rate' => 'nullable|numeric|min:0|max:100',
+        ]);
+
+        $existing = $this->posTaxConfig($tenant);
+        $enabled = $request->boolean('enabled');
+        $gstRate = array_key_exists('gst_rate', $validated) && $validated['gst_rate'] !== null
+            ? round((float) $validated['gst_rate'], 2)
+            : $existing['gst_rate'];
+        $sgstRate = array_key_exists('sgst_rate', $validated) && $validated['sgst_rate'] !== null
+            ? round((float) $validated['sgst_rate'], 2)
+            : $existing['sgst_rate'];
+
+        if (($gstRate + $sgstRate) > 100) {
+            throw ValidationException::withMessages([
+                'gst_rate' => 'Combined GST and SGST rate cannot exceed 100%.',
+            ]);
+        }
+
+        $tenant->pos_tax_enabled = $enabled;
+        $tenant->pos_gst_rate = $gstRate;
+        $tenant->pos_sgst_rate = $sgstRate;
+        $tenant->save();
+
+        $posTax = $this->posTaxConfig($tenant);
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'success' => true,
+                'pos_tax' => $posTax,
+            ]);
+        }
+
+        return redirect()
+            ->route('admin.pos-billing', ['tenant' => $tenantId])
+            ->with('success', 'POS tax settings updated.');
     }
 
     /** Create an offline POS bill, reserve/deduct stock atomically, and return receipt details. */
@@ -175,7 +242,45 @@ class PosBillingController extends Controller
             }
 
             $order->subtotal = $subtotal;
-            $order->total_amount = max(0, $subtotal - $discountAmount);
+            $taxableAmount = max(0, $subtotal - $discountAmount);
+            $tenant = Tenant::findOrFail($tenantId);
+            $posTax = $this->posTaxConfig($tenant);
+
+            $taxName = null;
+            $taxRate = null;
+            $taxAmount = 0.0;
+            $customData = null;
+
+            if ($posTax['enabled'] && ($posTax['gst_rate'] + $posTax['sgst_rate']) > 0) {
+                $gstAmount = round($taxableAmount * ($posTax['gst_rate'] / 100), 2);
+                $sgstAmount = round($taxableAmount * ($posTax['sgst_rate'] / 100), 2);
+                $taxAmount = round($gstAmount + $sgstAmount, 2);
+                $taxRate = round($posTax['gst_rate'] + $posTax['sgst_rate'], 2);
+
+                if ($posTax['gst_rate'] > 0 && $posTax['sgst_rate'] > 0) {
+                    $taxName = 'GST '.$this->formatRate($posTax['gst_rate']).'% + SGST '.$this->formatRate($posTax['sgst_rate']).'%';
+                } elseif ($posTax['gst_rate'] > 0) {
+                    $taxName = 'GST ('.$this->formatRate($posTax['gst_rate']).'%)';
+                } else {
+                    $taxName = 'SGST ('.$this->formatRate($posTax['sgst_rate']).'%)';
+                }
+
+                $taxName = Str::limit($taxName, 50, '');
+                $customData = [
+                    'pos_tax' => [
+                        'gst_rate' => $posTax['gst_rate'],
+                        'sgst_rate' => $posTax['sgst_rate'],
+                        'gst_amount' => $gstAmount,
+                        'sgst_amount' => $sgstAmount,
+                    ],
+                ];
+            }
+
+            $order->tax_name = $taxName;
+            $order->tax_rate = $taxRate;
+            $order->tax_amount = $taxAmount;
+            $order->custom_checkout_data = $customData;
+            $order->total_amount = round($taxableAmount + $taxAmount, 2);
             $order->save();
 
             return $order;

@@ -55,6 +55,9 @@ class Tenant extends Model
         'currency',
         'tax_name',
         'tax_rate',
+        'pos_tax_enabled',
+        'pos_gst_rate',
+        'pos_sgst_rate',
         'delivery_days',
         'delivery_info',
         'default_delivery_fee',
@@ -73,6 +76,7 @@ class Tenant extends Model
 
     protected $casts = [
         'is_frozen' => 'boolean',
+        'pos_tax_enabled' => 'boolean',
         'frozen_at' => 'datetime',
         'trial_ends_at' => 'datetime',
         'search_indexable' => 'boolean',

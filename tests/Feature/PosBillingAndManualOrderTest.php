@@ -170,4 +170,90 @@ class PosBillingAndManualOrderTest extends TestCase
         $this->assertSame(300.0, (float) $order->total_amount);
         $this->assertSame(4, $variant->fresh()->stock);
     }
+
+    public function test_pos_tax_settings_toggle_and_gst_sgst_calculation(): void
+    {
+        [$tenant, $admin, $product, $variant] = $this->createMerchantWithProduct(stock: 10, price: 200);
+
+        // Reject combined rate over 100%
+        $this->actingAs($admin)
+            ->postJson("/{$tenant->id}/admin/pos-billing/tax-settings", [
+                'enabled' => true,
+                'gst_rate' => 60,
+                'sgst_rate' => 50,
+            ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('gst_rate');
+
+        // Enable GST 9% + SGST 9%
+        $this->actingAs($admin)
+            ->postJson("/{$tenant->id}/admin/pos-billing/tax-settings", [
+                'enabled' => true,
+                'gst_rate' => 9,
+                'sgst_rate' => 9,
+            ])
+            ->assertOk()
+            ->assertJsonPath('pos_tax.enabled', true)
+            ->assertJsonPath('pos_tax.gst_rate', 9)
+            ->assertJsonPath('pos_tax.sgst_rate', 9);
+
+        $this->actingAs($admin)
+            ->get("/{$tenant->id}/admin/pos-billing")
+            ->assertOk()
+            ->assertSee('Tax Settings')
+            ->assertSee('ON · 18%');
+
+        // Create bill: 2 x 200 = 400 subtotal, 50 discount => 350 taxable + 18% (63) => 413 total
+        $this->actingAs($admin)->post("/{$tenant->id}/admin/pos-billing", [
+            'payment_method' => 'cash',
+            'discount_amount' => 50,
+            'items' => [
+                [
+                    'product_id' => $product->id,
+                    'variant_id' => $variant->id,
+                    'quantity' => 2,
+                    'price' => 200,
+                ],
+            ],
+        ])->assertRedirect("/{$tenant->id}/admin/pos-billing");
+
+        $taxedOrder = Order::withoutGlobalScopes()->where('tenant_id', $tenant->id)->latest('id')->firstOrFail();
+        $this->assertSame('GST 9% + SGST 9%', $taxedOrder->tax_name);
+        $this->assertSame(18.0, (float) $taxedOrder->tax_rate);
+        $this->assertSame(63.0, (float) $taxedOrder->tax_amount);
+        $this->assertSame(413.0, (float) $taxedOrder->total_amount);
+
+        // Invoice & show render the GST + SGST tax line
+        $this->actingAs($admin)
+            ->get("/{$tenant->id}/admin/orders/{$taxedOrder->id}/print?document=invoice")
+            ->assertOk()
+            ->assertSee('GST 9% + SGST 9%')
+            ->assertSee('63.00');
+
+        // Toggle tax OFF: preserves rates but charges 0 tax
+        $this->actingAs($admin)
+            ->postJson("/{$tenant->id}/admin/pos-billing/tax-settings", [
+                'enabled' => false,
+            ])
+            ->assertOk()
+            ->assertJsonPath('pos_tax.enabled', false)
+            ->assertJsonPath('pos_tax.gst_rate', 9);
+
+        $this->actingAs($admin)->post("/{$tenant->id}/admin/pos-billing", [
+            'payment_method' => 'cash',
+            'items' => [
+                [
+                    'product_id' => $product->id,
+                    'variant_id' => $variant->id,
+                    'quantity' => 1,
+                    'price' => 200,
+                ],
+            ],
+        ])->assertRedirect("/{$tenant->id}/admin/pos-billing");
+
+        $untaxedOrder = Order::withoutGlobalScopes()->where('tenant_id', $tenant->id)->latest('id')->firstOrFail();
+        $this->assertNull($untaxedOrder->tax_name);
+        $this->assertSame(0.0, (float) $untaxedOrder->tax_amount);
+        $this->assertSame(200.0, (float) $untaxedOrder->total_amount);
+    }
 }

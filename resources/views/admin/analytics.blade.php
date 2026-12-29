@@ -3,10 +3,22 @@
 @section('title', 'Analytics')
 
 @section('content')
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h1 class="h3 mb-0 text-primary">Analytics</h1>
-    <div class="d-flex align-items-center gap-2">
-        <a href="{{ route('admin.analytics.export', ['period' => request('period', '30_days')]) }}" class="btn btn-white border shadow-sm fw-medium d-flex align-items-center gap-2" style="font-size: 13px; border-radius: 6px;">
+@php
+    $currency = $currentTenant->currency ?? '₹';
+@endphp
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <h1 class="h3 mb-0 text-primary">Analytics</h1>
+        <p class="text-muted small mb-0">{{ $periodLabel }} · {{ $channelLabel }}</p>
+    </div>
+    <div class="d-flex flex-wrap align-items-center gap-2">
+        <div class="btn-group btn-group-sm shadow-sm" role="group" aria-label="Channel filter">
+            <a href="{{ route('admin.analytics', ['period' => $period, 'channel' => 'all']) }}" class="btn {{ $channel === 'all' ? 'btn-dark' : 'btn-white border text-secondary' }}">All</a>
+            <a href="{{ route('admin.analytics', ['period' => $period, 'channel' => 'online']) }}" class="btn {{ $channel === 'online' ? 'btn-dark' : 'btn-white border text-secondary' }}">Online</a>
+            <a href="{{ route('admin.analytics', ['period' => $period, 'channel' => 'offline']) }}" class="btn {{ $channel === 'offline' ? 'btn-dark' : 'btn-white border text-secondary' }}">Offline (POS)</a>
+        </div>
+        <a href="{{ route('admin.analytics.export', ['period' => $period, 'channel' => $channel]) }}" class="btn btn-white border shadow-sm fw-medium d-flex align-items-center gap-2" style="font-size: 13px; border-radius: 6px;">
             <i class="fa-solid fa-file-export fs-6"></i> Export Report
         </a>
         <div class="dropdown">
@@ -15,10 +27,10 @@
             <span class="text-dark">{{ $periodLabel }}</span>
         </div>
         <ul class="dropdown-menu shadow-sm border-0 dropdown-menu-end">
-            <li><a class="dropdown-item small {{ $period == '7_days' ? 'active bg-light text-dark fw-bold' : '' }}" href="{{ route('admin.analytics', ['period' => '7_days']) }}">Last 7 days</a></li>
-            <li><a class="dropdown-item small {{ $period == '30_days' ? 'active bg-light text-dark fw-bold' : '' }}" href="{{ route('admin.analytics', ['period' => '30_days']) }}">Last 30 days</a></li>
-            <li><a class="dropdown-item small {{ $period == '90_days' ? 'active bg-light text-dark fw-bold' : '' }}" href="{{ route('admin.analytics', ['period' => '90_days']) }}">Last 90 days</a></li>
-            <li><a class="dropdown-item small {{ $period == 'year' ? 'active bg-light text-dark fw-bold' : '' }}" href="{{ route('admin.analytics', ['period' => 'year']) }}">Last Year</a></li>
+            <li><a class="dropdown-item small {{ $period == '7_days' ? 'active bg-light text-dark fw-bold' : '' }}" href="{{ route('admin.analytics', ['period' => '7_days', 'channel' => $channel]) }}">Last 7 days</a></li>
+            <li><a class="dropdown-item small {{ $period == '30_days' ? 'active bg-light text-dark fw-bold' : '' }}" href="{{ route('admin.analytics', ['period' => '30_days', 'channel' => $channel]) }}">Last 30 days</a></li>
+            <li><a class="dropdown-item small {{ $period == '90_days' ? 'active bg-light text-dark fw-bold' : '' }}" href="{{ route('admin.analytics', ['period' => '90_days', 'channel' => $channel]) }}">Last 90 days</a></li>
+            <li><a class="dropdown-item small {{ $period == 'year' ? 'active bg-light text-dark fw-bold' : '' }}" href="{{ route('admin.analytics', ['period' => 'year', 'channel' => $channel]) }}">Last Year</a></li>
         </ul>
     </div>
     </div>
@@ -28,14 +40,17 @@
 <div class="row g-3 mb-4">
     <!-- Total Sales -->
     <div class="col-12 col-md-6 col-lg-3">
-        <a href="{{ route('admin.analytics.show', 'sales') }}" class="card border shadow-sm p-3 text-decoration-none h-100 hover-shadow transition-base">
+        <a href="{{ route('admin.analytics.show', ['type' => 'sales', 'channel' => $channel]) }}" class="card border shadow-sm p-3 text-decoration-none h-100 hover-shadow transition-base">
             <div class="d-flex justify-content-between align-items-center mb-2">
                 <h3 class="h6 text-muted text-uppercase small fw-bold mb-0">Total Sales</h3>
             </div>
-            <div class="h3 fw-bold text-dark mb-1">{{ $currentTenant->currency ?? '₹' }}{{ number_format($totalSales, 2) }}</div>
+            <div class="h3 fw-bold text-dark mb-1">{{ $currency }}{{ number_format($totalSales, 2) }}</div>
             <div class="small {{ $salesGrowth >= 0 ? 'text-success' : 'text-danger' }} fw-medium">
                  <i class="fas fa-arrow-{{ $salesGrowth >= 0 ? 'up' : 'down' }} me-1"></i> {{ number_format(abs($salesGrowth), 1) }}%
             </div>
+            @if($channel === 'all')
+                <div class="text-muted mt-2" style="font-size: 11px;">Online: {{ $currency }}{{ number_format($onlineStats['sales'], 2) }} · Offline: {{ $currency }}{{ number_format($offlineStats['sales'], 2) }}</div>
+            @endif
             <div class="progress mt-3" style="height: 4px;">
                 <div class="progress-bar bg-primary" role="progressbar" style="width: 70%"></div>
             </div>
@@ -44,7 +59,7 @@
 
     <!-- Total Orders -->
     <div class="col-12 col-md-6 col-lg-3">
-        <a href="{{ route('admin.analytics.show', 'orders') }}" class="card border shadow-sm p-3 text-decoration-none h-100 hover-shadow transition-base">
+        <a href="{{ route('admin.analytics.show', ['type' => 'orders', 'channel' => $channel]) }}" class="card border shadow-sm p-3 text-decoration-none h-100 hover-shadow transition-base">
             <div class="d-flex justify-content-between align-items-center mb-2">
                 <h3 class="h6 text-muted text-uppercase small fw-bold mb-0">Total Orders</h3>
             </div>
@@ -52,6 +67,9 @@
             <div class="small {{ $ordersGrowth >= 0 ? 'text-success' : 'text-danger' }} fw-medium">
                  <i class="fas fa-arrow-{{ $ordersGrowth >= 0 ? 'up' : 'down' }} me-1"></i> {{ number_format(abs($ordersGrowth), 1) }}%
             </div>
+            @if($channel === 'all')
+                <div class="text-muted mt-2" style="font-size: 11px;">Online: {{ number_format($onlineStats['orders']) }} · Offline: {{ number_format($offlineStats['orders']) }}</div>
+            @endif
              <div class="progress mt-3" style="height: 4px;">
                 <div class="progress-bar bg-purple" role="progressbar" style="width: 55%"></div>
             </div>
@@ -60,14 +78,17 @@
 
     <!-- Average Order Value -->
     <div class="col-12 col-md-6 col-lg-3">
-        <a href="{{ route('admin.analytics.show', 'aov') }}" class="card border shadow-sm p-3 text-decoration-none h-100 hover-shadow transition-base">
+        <a href="{{ route('admin.analytics.show', ['type' => 'aov', 'channel' => $channel]) }}" class="card border shadow-sm p-3 text-decoration-none h-100 hover-shadow transition-base">
             <div class="d-flex justify-content-between align-items-center mb-2">
                 <h3 class="h6 text-muted text-uppercase small fw-bold mb-0">Avg. Order Value</h3>
             </div>
-            <div class="h3 fw-bold text-dark mb-1">{{ $currentTenant->currency ?? '₹' }}{{ number_format($avgOrderValue, 2) }}</div>
+            <div class="h3 fw-bold text-dark mb-1">{{ $currency }}{{ number_format($avgOrderValue, 2) }}</div>
             <div class="small {{ $aovGrowth >= 0 ? 'text-success' : 'text-danger' }} fw-medium">
                  <i class="fas fa-arrow-{{ $aovGrowth >= 0 ? 'up' : 'down' }} me-1"></i> {{ number_format(abs($aovGrowth), 1) }}%
             </div>
+            @if($channel === 'all')
+                <div class="text-muted mt-2" style="font-size: 11px;">Online: {{ $currency }}{{ number_format($onlineStats['aov'], 2) }} · Offline: {{ $currency }}{{ number_format($offlineStats['aov'], 2) }}</div>
+            @endif
              <div class="progress mt-3" style="height: 4px;">
                 <div class="progress-bar bg-warning" role="progressbar" style="width: 40%"></div>
             </div>
@@ -91,6 +112,78 @@
     </div>
 </div>
 
+<!-- Online vs Offline Breakdown -->
+<div class="card border shadow-sm mb-4">
+    <div class="card-header bg-light border-bottom p-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <h2 class="h6 fw-semibold text-secondary mb-0">Online vs Offline (POS) Breakdown</h2>
+        <span class="small text-muted">{{ $periodLabel }}</span>
+    </div>
+    <div class="card-body p-3">
+        <div class="row g-3">
+            <div class="col-12 col-md-6">
+                <div class="border rounded p-3 h-100 {{ $channel === 'online' ? 'border-primary bg-primary bg-opacity-10' : 'bg-white' }}">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="badge bg-primary bg-opacity-10 text-primary"><i class="fa-solid fa-globe me-1"></i>Online</span>
+                            <span class="small text-muted">{{ $onlineStats['share'] }}% of sales</span>
+                        </div>
+                        <a href="{{ route('admin.analytics', ['period' => $period, 'channel' => $channel === 'online' ? 'all' : 'online']) }}" class="small text-decoration-none fw-medium">
+                            {{ $channel === 'online' ? 'Show all' : 'Filter online' }}
+                        </a>
+                    </div>
+                    <div class="row g-2 mt-1">
+                        <div class="col-4">
+                            <div class="text-muted small">Sales</div>
+                            <div class="fw-bold text-dark">{{ $currency }}{{ number_format($onlineStats['sales'], 2) }}</div>
+                        </div>
+                        <div class="col-4">
+                            <div class="text-muted small">Orders</div>
+                            <div class="fw-bold text-dark">{{ number_format($onlineStats['orders']) }}</div>
+                        </div>
+                        <div class="col-4">
+                            <div class="text-muted small">Avg. Value</div>
+                            <div class="fw-bold text-dark">{{ $currency }}{{ number_format($onlineStats['aov'], 2) }}</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-12 col-md-6">
+                <div class="border rounded p-3 h-100 {{ $channel === 'offline' ? 'border-dark bg-dark bg-opacity-10' : 'bg-white' }}">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="badge bg-dark bg-opacity-10 text-dark"><i class="fa-solid fa-cash-register me-1"></i>Offline (POS)</span>
+                            <span class="small text-muted">{{ $offlineStats['share'] }}% of sales</span>
+                        </div>
+                        <a href="{{ route('admin.analytics', ['period' => $period, 'channel' => $channel === 'offline' ? 'all' : 'offline']) }}" class="small text-decoration-none fw-medium">
+                            {{ $channel === 'offline' ? 'Show all' : 'Filter offline' }}
+                        </a>
+                    </div>
+                    <div class="row g-2 mt-1">
+                        <div class="col-4">
+                            <div class="text-muted small">Sales</div>
+                            <div class="fw-bold text-dark">{{ $currency }}{{ number_format($offlineStats['sales'], 2) }}</div>
+                        </div>
+                        <div class="col-4">
+                            <div class="text-muted small">Bills</div>
+                            <div class="fw-bold text-dark">{{ number_format($offlineStats['orders']) }}</div>
+                        </div>
+                        <div class="col-4">
+                            <div class="text-muted small">Avg. Bill</div>
+                            <div class="fw-bold text-dark">{{ $currency }}{{ number_format($offlineStats['aov'], 2) }}</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        @if(($onlineStats['sales'] + $offlineStats['sales']) > 0)
+            <div class="progress mt-3" style="height: 8px;" aria-label="Online versus offline sales share">
+                <div class="progress-bar bg-primary" role="progressbar" style="width: {{ $onlineStats['share'] }}%" title="Online: {{ $onlineStats['share'] }}%"></div>
+                <div class="progress-bar bg-dark" role="progressbar" style="width: {{ $offlineStats['share'] }}%" title="Offline (POS): {{ $offlineStats['share'] }}%"></div>
+            </div>
+        @endif
+    </div>
+</div>
+
 <div class="row g-3 mb-4">
     
     <!-- Top Products -->
@@ -98,7 +191,7 @@
         <div class="card border shadow-sm">
             <div class="card-header bg-light border-bottom p-3 d-flex justify-content-between align-items-center">
                 <h3 class="h6 fw-semibold text-secondary mb-0">Top Selling Products</h3>
-                <span class="small text-muted">Last 30 days</span>
+                <span class="small text-muted">{{ $periodLabel }} · {{ $channelLabel }}</span>
             </div>
             <div class="table-responsive">
                 <table class="table table-hover align-middle mb-0">
@@ -246,8 +339,6 @@
             </div>
             <div class="card-body p-3">
                 @php
-                    $inStockCount = $totalInventory > 0 ? \App\Models\ProductVariant::whereHas('product', fn($q) => $q->where('tenant_id', auth()->user()->tenant_id ?? 1))->where('stock', '>', 10)->count() : 0;
-                    $lowStockCount = \App\Models\ProductVariant::whereHas('product', fn($q) => $q->where('tenant_id', auth()->user()->tenant_id ?? 1))->where('stock', '>', 0)->where('stock', '<=', 10)->count();
                     $totalVariants = $inStockCount + $lowStockCount + $outOfStockCount;
                 @endphp
 
