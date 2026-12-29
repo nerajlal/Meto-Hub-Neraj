@@ -49,12 +49,12 @@
 <div class="row g-4 align-items-start">
     <!-- Left Column: Product Picker -->
     <div class="col-lg-7">
-        <div class="card border shadow-sm p-3 p-md-4 mb-4" style="border-radius: 10px;">
+        <div class="card border shadow-sm p-3 p-md-4" style="border-radius: 10px;">
             <div class="row g-2 align-items-center mb-3">
                 <div class="col-sm-7">
                     <div class="input-group">
                         <span class="input-group-text bg-white border-end-0 text-muted"><i class="fa-solid fa-magnifying-glass"></i></span>
-                        <input type="text" id="posSearchInput" class="form-control border-start-0" placeholder="Search product name, SKU, or size..." autocomplete="off">
+                        <input type="text" id="posSearchInput" class="form-control border-start-0" placeholder="Search product, SKU, size..." autocomplete="off">
                     </div>
                 </div>
                 <div class="col-sm-5">
@@ -67,63 +67,46 @@
                 </div>
             </div>
 
-            <div id="posProductGrid" class="row g-3" style="max-height: 640px; overflow-y: auto;"></div>
+            <div style="max-height: 640px; overflow-y: auto; overflow-x: hidden;">
+                <div id="posProductGrid" class="row g-3 mx-0"></div>
+            </div>
             <div id="posNoProducts" class="text-center py-5 text-muted small d-none">
                 No matching active products found.
             </div>
         </div>
-
-        <!-- Recent Counter Bills -->
-        <div class="card border shadow-sm overflow-hidden" style="border-radius: 10px;">
-            <div class="card-header bg-white border-bottom py-3 d-flex justify-content-between align-items-center">
-                <h2 class="h6 fw-bold mb-0">Recent Counter Bills</h2>
-                <span class="text-muted small">Latest 10 POS bills</span>
-            </div>
-            <div class="table-responsive">
-                <table class="table table-hover align-middle mb-0 small">
-                    <thead class="bg-light text-muted text-uppercase">
-                        <tr>
-                            <th class="px-3 py-2 border-0">Bill No</th>
-                            <th class="px-3 py-2 border-0">Customer</th>
-                            <th class="px-3 py-2 border-0">Payment</th>
-                            <th class="px-3 py-2 border-0">Total</th>
-                            <th class="px-3 py-2 border-0 text-end">Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @forelse ($recentBills as $bill)
-                            <tr>
-                                <td class="px-3 py-2 fw-semibold">
-                                    <a href="{{ route('admin.orders.show', ['tenant' => request()->route('tenant'), 'id' => $bill->id]) }}" class="text-decoration-none text-dark">{{ $bill->order_number }}</a>
-                                    <div class="text-muted" style="font-size: 11px;">{{ $bill->created_at->format('d M, h:i A') }}</div>
-                                </td>
-                                <td class="px-3 py-2">
-                                    {{ $bill->customer_name }}
-                                    @if ($bill->customer_phone)
-                                        <div class="text-muted" style="font-size: 11px;">{{ $bill->customer_phone }}</div>
-                                    @endif
-                                </td>
-                                <td class="px-3 py-2">
-                                    <span class="badge bg-light text-dark border text-uppercase">{{ $bill->payment_method }}</span>
-                                    <span class="badge bg-{{ $bill->payment_status === 'paid' ? 'success' : 'warning' }} bg-opacity-10 text-{{ $bill->payment_status === 'paid' ? 'success' : 'warning' }}">{{ ucfirst($bill->payment_status) }}</span>
-                                </td>
-                                <td class="px-3 py-2 fw-semibold">{{ $currency }}{{ number_format($bill->total_amount, 2) }}</td>
-                                <td class="px-3 py-2 text-end text-nowrap">
-                                    <a href="{{ route('admin.orders.print', ['tenant' => request()->route('tenant'), 'id' => $bill->id, 'document' => 'invoice']) }}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-dark" title="Print Invoice">
-                                        <i class="fa-solid fa-print"></i>
-                                    </a>
-                                </td>
-                            </tr>
-                        @empty
-                            <tr>
-                                <td colspan="5" class="text-center text-muted py-4">No offline counter bills recorded yet.</td>
-                            </tr>
-                        @endforelse
-                    </tbody>
-                </table>
-            </div>
-        </div>
     </div>
+
+<style>
+    .pos-product-card {
+        overflow: hidden;
+        min-width: 0;
+    }
+    .pos-title-wrap {
+        display: block;
+        max-width: 100%;
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+        line-height: 1.35;
+    }
+    .pos-title-text {
+        display: inline;
+        will-change: transform;
+    }
+    .pos-product-card:hover .pos-title-wrap[data-overflow="true"],
+    .pos-product-card:focus-within .pos-title-wrap[data-overflow="true"] {
+        text-overflow: clip;
+    }
+    .pos-product-card:hover .pos-title-wrap[data-overflow="true"] .pos-title-text,
+    .pos-product-card:focus-within .pos-title-wrap[data-overflow="true"] .pos-title-text {
+        display: inline-block;
+        animation: pos-title-marquee var(--pos-scroll-duration, 4s) ease-in-out infinite alternate;
+    }
+    @keyframes pos-title-marquee {
+        0%, 15% { transform: translateX(0); }
+        85%, 100% { transform: translateX(calc(-1 * var(--pos-scroll-distance, 0px))); }
+    }
+</style>
 
     <!-- Right Column: Current Counter Bill -->
     <div class="col-lg-5">
@@ -217,6 +200,57 @@
                 <i class="fa-solid fa-check me-1"></i> Complete Bill & Update Stock
             </button>
         </form>
+    </div>
+</div>
+
+<!-- Recent Counter Bills (Full Width) -->
+<div class="card border shadow-sm overflow-hidden mt-4" style="border-radius: 10px;">
+    <div class="card-header bg-white border-bottom py-3 d-flex justify-content-between align-items-center">
+        <h2 class="h6 fw-bold mb-0">Recent Counter Bills</h2>
+        <span class="text-muted small">Latest 10 POS bills</span>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 small">
+            <thead class="bg-light text-muted text-uppercase">
+                <tr>
+                    <th class="px-3 py-2 border-0">Bill No</th>
+                    <th class="px-3 py-2 border-0">Customer</th>
+                    <th class="px-3 py-2 border-0">Payment</th>
+                    <th class="px-3 py-2 border-0">Total</th>
+                    <th class="px-3 py-2 border-0 text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @forelse ($recentBills as $bill)
+                    <tr>
+                        <td class="px-3 py-2 fw-semibold">
+                            <a href="{{ route('admin.orders.show', ['tenant' => request()->route('tenant'), 'id' => $bill->id]) }}" class="text-decoration-none text-dark">{{ $bill->order_number }}</a>
+                            <div class="text-muted" style="font-size: 11px;">{{ $bill->created_at->format('d M, h:i A') }}</div>
+                        </td>
+                        <td class="px-3 py-2">
+                            {{ $bill->customer_name }}
+                            @if ($bill->customer_phone)
+                                <div class="text-muted" style="font-size: 11px;">{{ $bill->customer_phone }}</div>
+                            @endif
+                        </td>
+                        <td class="px-3 py-2">
+                            <span class="badge bg-light text-dark border text-uppercase">{{ $bill->payment_method }}</span>
+                            <span class="badge bg-{{ $bill->payment_status === 'paid' ? 'success' : 'warning' }} bg-opacity-10 text-{{ $bill->payment_status === 'paid' ? 'success' : 'warning' }}">{{ ucfirst($bill->payment_status) }}</span>
+                        </td>
+                        <td class="px-3 py-2 fw-semibold">{{ $currency }}{{ number_format($bill->total_amount, 2) }}</td>
+                        <td class="px-3 py-2 text-end text-nowrap">
+                            <a href="{{ route('admin.orders.print', ['tenant' => request()->route('tenant'), 'id' => $bill->id, 'document' => 'invoice']) }}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-dark" title="Print Invoice">
+                                <i class="fa-solid fa-print"></i>
+                            </a>
+                        </td>
+                    </tr>
+                @empty
+                    <tr>
+                        <td colspan="5" class="text-center text-muted py-4">No offline counter bills recorded yet.</td>
+                    </tr>
+                @endforelse
+            </tbody>
+        </table>
     </div>
 </div>
 
@@ -440,11 +474,27 @@
                 ? `<img src="${escapeHtml(product.image_url)}" alt="${escapeHtml(product.title)}" class="rounded border flex-shrink-0" style="width: 48px; height: 48px; object-fit: cover;">`
                 : `<div class="rounded border bg-light d-flex align-items-center justify-content-center flex-shrink-0 text-muted" style="width: 48px; height: 48px;"><i class="fa-solid fa-box"></i></div>`;
 
-            const variantControl = variants.length > 1
-                ? `<select id="${selectId}" class="form-select form-select-sm mt-2" onchange="selectProductVariant(${product.id}, this.value)">
-                    ${variants.map(v => `<option value="${v.id}" ${v.id === activeVariant.id ? 'selected' : ''}>${escapeHtml(v.size || 'Default')} · ${posCurrency}${Number(v.price).toFixed(2)} (${v.stock})</option>`).join('')}
-                   </select>`
-                : `<div class="small text-muted mt-1">${activeVariant.size ? escapeHtml(activeVariant.size) + ' · ' : ''}${activeVariant.sku ? 'SKU: ' + escapeHtml(activeVariant.sku) : ''}</div>`;
+            let variantControl = '';
+            if (variants.length === 1) {
+                const metaParts = [
+                    activeVariant.size ? escapeHtml(activeVariant.size) : '',
+                    activeVariant.sku ? `SKU: ${escapeHtml(activeVariant.sku)}` : '',
+                ].filter(Boolean);
+                variantControl = metaParts.length
+                    ? `<div class="small text-muted mt-2">${metaParts.join(' · ')}</div>`
+                    : '';
+            } else if (variants.length <= 4) {
+                variantControl = `<div class="d-flex flex-wrap gap-1 mt-2">
+                    ${variants.map(v => {
+                        const isSelected = v.id === activeVariant.id;
+                        return `<button type="button" class="btn btn-sm py-0 px-2 ${isSelected ? 'btn-dark' : 'btn-outline-secondary'}" style="font-size: 12px;" onclick="selectProductVariant(${product.id}, ${v.id})">${escapeHtml(v.size || 'Default')}</button>`;
+                    }).join('')}
+                </div>`;
+            } else {
+                variantControl = `<select id="${selectId}" class="form-select form-select-sm mt-2" onchange="selectProductVariant(${product.id}, this.value)">
+                    ${variants.map(v => `<option value="${v.id}" ${v.id === activeVariant.id ? 'selected' : ''}>${escapeHtml(v.size || 'Default')}</option>`).join('')}
+                </select>`;
+            }
 
             const stockBadge = product.continue_selling_when_out_of_stock
                 ? `<span class="badge bg-info bg-opacity-10 text-info">Stock: ${remaining}</span>`
@@ -453,14 +503,16 @@
                     : `<span class="badge bg-danger bg-opacity-10 text-danger">Out of stock</span>`);
 
             productGrid.insertAdjacentHTML('beforeend', `
-                <div class="col-sm-6">
-                    <div class="border rounded p-3 h-100 d-flex flex-column justify-content-between bg-white">
-                        <div>
-                            <div class="d-flex gap-2 align-items-start">
+                <div class="col-sm-6 px-2" style="min-width: 0;">
+                    <div class="pos-product-card border rounded p-3 h-100 d-flex flex-column justify-content-between bg-white">
+                        <div style="min-width: 0;">
+                            <div class="d-flex gap-2 align-items-start" style="min-width: 0;">
                                 ${thumb}
-                                <div class="flex-grow-1 min-w-0">
-                                    <div class="fw-semibold text-dark text-truncate" title="${escapeHtml(product.title)}">${escapeHtml(product.title)}</div>
-                                    <div class="d-flex align-items-center gap-2 mt-1">
+                                <div class="flex-grow-1" style="min-width: 0; overflow: hidden;">
+                                    <div class="pos-title-wrap fw-semibold text-dark" title="${escapeHtml(product.title)}">
+                                        <span class="pos-title-text">${escapeHtml(product.title)}</span>
+                                    </div>
+                                    <div class="d-flex align-items-center flex-wrap gap-2 mt-1">
                                         <span class="fw-bold text-primary small">${posCurrency}${Number(activeVariant.price).toFixed(2)}</span>
                                         ${stockBadge}
                                     </div>
@@ -475,7 +527,25 @@
                 </div>
             `);
         });
+
+        measurePosTitleOverflows();
     }
+
+    function measurePosTitleOverflows() {
+        document.querySelectorAll('.pos-title-wrap').forEach((wrap) => {
+            delete wrap.dataset.overflow;
+            wrap.style.removeProperty('--pos-scroll-distance');
+            wrap.style.removeProperty('--pos-scroll-duration');
+            const diff = wrap.scrollWidth - wrap.clientWidth;
+            if (diff > 2) {
+                wrap.dataset.overflow = 'true';
+                wrap.style.setProperty('--pos-scroll-distance', `${diff + 8}px`);
+                wrap.style.setProperty('--pos-scroll-duration', `${Math.max(2.6, diff / 35)}s`);
+            }
+        });
+    }
+
+    window.addEventListener('resize', measurePosTitleOverflows);
 
     function selectProductVariant(productId, variantId) {
         selectedVariants.set(productId, Number(variantId));
