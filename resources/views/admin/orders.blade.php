@@ -79,7 +79,12 @@
             <tbody>
                 @foreach($orders as $order)
                 <tr class="cursor-pointer" onclick="window.location='{{ route('admin.orders.show', $order->id) }}'">
-                    <td class="px-3 py-3 fw-semibold text-dark"><a href="{{ route('admin.orders.show', $order->id) }}" class="text-decoration-none text-dark hover-primary">{{ $order->order_number }}</a></td>
+                    <td class="px-3 py-3 fw-semibold text-dark">
+                        <a href="{{ route('admin.orders.show', $order->id) }}" class="text-decoration-none text-dark hover-primary">{{ $order->order_number }}</a>
+                        @if(str_starts_with($order->order_number, 'MH-POS-'))
+                            <span class="badge bg-dark bg-opacity-10 text-dark ms-1" style="font-size: 10px;">POS</span>
+                        @endif
+                    </td>
                     <td class="px-3 py-3 text-secondary">{{ $order->created_at->format('M d, Y h:i A') }}</td>
                     <td class="px-3 py-3">{{ $order->customer_name }}</td>
                     <td class="px-3 py-3 text-dark">{{ $currentTenant->currency ?? '₹' }}{{ number_format($order->total_amount, 2) }}</td>

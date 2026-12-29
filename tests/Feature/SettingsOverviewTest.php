@@ -100,7 +100,7 @@ class SettingsOverviewTest extends TestCase
         $dom = new \DOMDocument;
         @$dom->loadHTML($html);
         $xpath = new \DOMXPath($dom);
-        $this->assertCount(10, $xpath->query('//*[@id="adminSidebar"]/nav/ul/li'));
+        $this->assertCount(11, $xpath->query('//*[@id="adminSidebar"]/nav/ul/li'));
         $this->assertCount(0, $xpath->query('//*[@id="adminSidebar"]//details[@open]'));
         $this->assertCount(3, $xpath->query('//*[@id="adminSidebar"]//details//a'));
         $this->assertCount(0, $xpath->query('//*[@id="adminSidebar"]//a[contains(@href,"settings/theme")]'));

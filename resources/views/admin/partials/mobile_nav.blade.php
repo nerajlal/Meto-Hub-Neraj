@@ -20,7 +20,7 @@
            class="mobile-nav-item active"
            aria-current="page">
             <i class="fa-solid fa-file-invoice-dollar" aria-hidden="true"></i>
-            <span>Billing</span>
+            <span>Subscription</span>
         </a>
     @else
         @php

@@ -19,7 +19,7 @@ with tempfile.TemporaryDirectory(prefix='metohub-expiry-qa-') as folder:
                 assert not c.js('document.documentElement.scrollWidth>innerWidth+1'), (mode,width,'overflow')
                 if mode == 'expired':
                     assert c.js("document.querySelectorAll('#adminSidebar a').length") == 1
-                    assert c.js("document.querySelector('#adminSidebar a').textContent.trim()") == 'Billing'
+                    assert c.js("document.querySelector('#adminSidebar a').textContent.trim()") == 'Subscription'
                     assert c.js("document.querySelectorAll('.subscribe-btn').length") == 3
                     assert not c.js("Boolean(document.querySelector('#merchant-notifications-config'))")
                 else:

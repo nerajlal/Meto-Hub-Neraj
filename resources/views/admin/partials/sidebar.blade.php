@@ -4,11 +4,12 @@
         @if(auth()->check() && auth()->user()->type === 'delivery_boy')
             <li><a href="{{ route('delivery.dashboard', request()->route('tenant') ?? session('active_tenant_id') ?? 1) }}" class="sidebar-item {{ request()->routeIs('delivery.dashboard', 'delivery.orders.*') ? 'active' : '' }}"><i class="fa-solid fa-list-check" aria-hidden="true"></i><span>My Deliveries</span></a></li>
         @elseif($billingOnly ?? false)
-            <li><a href="{{ route('admin.billing', ['tenant' => $currentTenant->id]) }}" class="sidebar-item active" aria-current="page"><i class="fa-solid fa-file-invoice-dollar" aria-hidden="true"></i><span>Billing</span></a></li>
+            <li><a href="{{ route('admin.billing', ['tenant' => $currentTenant->id]) }}" class="sidebar-item active" aria-current="page"><i class="fa-solid fa-file-invoice-dollar" aria-hidden="true"></i><span>Subscription</span></a></li>
             <li class="px-3 py-2 text-white-50 small">Renew your subscription to unlock your dashboard.</li>
         @else
             <li><a href="{{ route('admin.dashboard') }}" class="sidebar-item {{ request()->routeIs('admin.dashboard') ? 'active' : '' }}"><i class="fa-solid fa-house" aria-hidden="true"></i><span>Home</span></a></li>
             <li><a href="{{ route('admin.orders') }}" class="sidebar-item {{ request()->routeIs('admin.orders', 'admin.orders.*') ? 'active' : '' }}"><i class="fa-solid fa-inbox" aria-hidden="true"></i><span>Orders</span>@if(isset($pendingOrdersCount) && $pendingOrdersCount > 0)<span class="ms-auto badge rounded-pill">{{ $pendingOrdersCount }}</span>@endif</a></li>
+            <li><a href="{{ route('admin.pos-billing') }}" class="sidebar-item {{ request()->routeIs('admin.pos-billing*') ? 'active' : '' }}" @if(request()->routeIs('admin.pos-billing*')) aria-current="page" @endif><i class="fa-solid fa-cash-register" aria-hidden="true"></i><span>Billing</span></a></li>
             <li>
                 @php($catalogActive = request()->routeIs('admin.products*', 'admin.collections*', 'admin.bundles*'))
                 <details class="sidebar-catalog" @if($catalogActive) open @endif>
@@ -26,7 +27,7 @@
                 ['admin.discounts', 'Discounts', 'percent'],
                 ['admin.reviews', 'Reviews', 'star'],
                 ['admin.analytics', 'Analytics', 'chart-simple'],
-                ['admin.billing', 'Billing', 'file-invoice-dollar'],
+                ['admin.billing', 'Subscription', 'file-invoice-dollar'],
                 ['admin.settings.index', 'Settings', 'sliders']
             ] as [$destination, $label, $icon])
                 @php($active = $destination === 'admin.settings.index' ? request()->routeIs('admin.settings.*', 'admin.delivery-staff.*', 'admin.notifications.*') : request()->routeIs($destination.'*'))

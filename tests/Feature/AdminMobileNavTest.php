@@ -75,7 +75,7 @@ class AdminMobileNavTest extends TestCase
 
         $this->assertCount(1, $links);
         $this->assertCount(0, $buttons);
-        $this->assertSame('Billing', trim($links->item(0)->textContent));
+        $this->assertSame('Subscription', trim($links->item(0)->textContent));
     }
 
     public function test_delivery_boy_mobile_nav_only_shows_deliveries_and_menu(): void

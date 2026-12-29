@@ -144,18 +144,18 @@ class OrderController extends Controller
             'customer_type' => 'required|in:existing,new',
             'user_id' => ['required_if:customer_type,existing', 'nullable', \Illuminate\Validation\Rule::exists('users', 'id')->where('tenant_id', $tenantId)->where('type', 'user')],
             'customer_name' => 'required|string|max:255',
-            'customer_email' => 'required|email|max:255',
+            'customer_email' => 'nullable|email|max:255',
             'customer_phone' => 'required|string|max:20',
             
-            // Shipping Address
-            'shipping_address_line1' => 'required|string|max:255',
+            // Shipping Address (optional)
+            'shipping_address_line1' => 'nullable|string|max:255',
             'shipping_address_line2' => 'nullable|string|max:255',
-            'shipping_city' => 'required|string|max:100',
-            'shipping_state' => 'required|string|max:100',
+            'shipping_city' => 'nullable|string|max:100',
+            'shipping_state' => 'nullable|string|max:100',
             'shipping_postal_code' => 'nullable|string|max:20',
-            'shipping_country' => 'required|string|max:100',
+            'shipping_country' => 'nullable|string|max:100',
 
-            // Billing Address
+            // Billing Address (optional)
             'billing_address_line1' => 'nullable|string|max:255',
             'billing_address_line2' => 'nullable|string|max:255',
             'billing_city' => 'nullable|string|max:100',
@@ -166,8 +166,8 @@ class OrderController extends Controller
             'payment_status' => 'required|in:pending,paid',
             'payment_method' => 'required|string|max:50',
             'status' => 'required|in:pending,processing,shipped,delivered,cancelled',
-            'shipping_cost' => 'required|numeric|min:0',
-            'discount_amount' => 'required|numeric|min:0',
+            'shipping_cost' => 'nullable|numeric|min:0',
+            'discount_amount' => 'nullable|numeric|min:0',
             'notes' => 'nullable|string',
             'delivery_date' => 'nullable|date',
             'delivery_time_slot' => 'nullable|string|max:100',
@@ -185,31 +185,42 @@ class OrderController extends Controller
 
             $userId = $validated['customer_type'] === 'existing' ? $validated['user_id'] : null;
 
-            $shippingAddress = [
-                'address' => $validated['shipping_address_line1'] . (($validated['shipping_address_line2'] ?? null) ? ', ' . $validated['shipping_address_line2'] : ''),
-                'city' => $validated['shipping_city'],
-                'state' => $validated['shipping_state'],
-                'postal_code' => $validated['shipping_postal_code'] ?? '',
-                'country' => $validated['shipping_country'],
-            ];
+            $hasShipping = filled($validated['shipping_address_line1'] ?? null)
+                || filled($validated['shipping_address_line2'] ?? null)
+                || filled($validated['shipping_city'] ?? null)
+                || filled($validated['shipping_state'] ?? null)
+                || filled($validated['shipping_postal_code'] ?? null);
 
-            $billingAddress = [
-                'address' => ($validated['billing_address_line1'] ?? $validated['shipping_address_line1']) . (($validated['billing_address_line2'] ?? $validated['shipping_address_line2'] ?? null) ? ', ' . ($validated['billing_address_line2'] ?? $validated['shipping_address_line2'] ?? null) : ''),
-                'city' => $validated['billing_city'] ?? $validated['shipping_city'],
-                'state' => $validated['billing_state'] ?? $validated['shipping_state'],
-                'postal_code' => $validated['billing_postal_code'] ?? $validated['shipping_postal_code'] ?? '',
-                'country' => $validated['billing_country'] ?? $validated['shipping_country'],
-            ];
+            $shippingAddress = $hasShipping ? [
+                'address' => trim(($validated['shipping_address_line1'] ?? '') . (filled($validated['shipping_address_line2'] ?? null) ? ', ' . $validated['shipping_address_line2'] : ''), ', '),
+                'city' => $validated['shipping_city'] ?? '',
+                'state' => $validated['shipping_state'] ?? '',
+                'postal_code' => $validated['shipping_postal_code'] ?? '',
+                'country' => $validated['shipping_country'] ?? 'India',
+            ] : null;
+
+            $hasBilling = filled($validated['billing_address_line1'] ?? null)
+                || filled($validated['billing_address_line2'] ?? null)
+                || filled($validated['billing_city'] ?? null)
+                || filled($validated['billing_state'] ?? null)
+                || filled($validated['billing_postal_code'] ?? null);
+
+            $billingAddress = $hasBilling ? [
+                'address' => trim(($validated['billing_address_line1'] ?? '') . (filled($validated['billing_address_line2'] ?? null) ? ', ' . $validated['billing_address_line2'] : ''), ', '),
+                'city' => $validated['billing_city'] ?? '',
+                'state' => $validated['billing_state'] ?? '',
+                'postal_code' => $validated['billing_postal_code'] ?? '',
+                'country' => $validated['billing_country'] ?? 'India',
+            ] : $shippingAddress;
 
             $subtotal = 0;
             foreach ($validated['items'] as $item) {
                 $subtotal += $item['price'] * $item['quantity'];
             }
 
-            $totalAmount = $subtotal + $validated['shipping_cost'] - $validated['discount_amount'];
-            if ($totalAmount < 0) {
-                $totalAmount = 0;
-            }
+            $shippingCost = (float) ($validated['shipping_cost'] ?? 0);
+            $discountAmount = (float) ($validated['discount_amount'] ?? 0);
+            $totalAmount = max(0, $subtotal + $shippingCost - $discountAmount);
 
             $order = Order::create([
                 'user_id' => $userId,
@@ -218,11 +229,11 @@ class OrderController extends Controller
                 'payment_method' => $validated['payment_method'],
                 'payment_status' => $validated['payment_status'],
                 'subtotal' => $subtotal,
-                'shipping_cost' => $validated['shipping_cost'],
-                'discount_amount' => $validated['discount_amount'],
+                'shipping_cost' => $shippingCost,
+                'discount_amount' => $discountAmount,
                 'total_amount' => $totalAmount,
                 'customer_name' => $validated['customer_name'],
-                'customer_email' => $validated['customer_email'],
+                'customer_email' => $validated['customer_email'] ?? null,
                 'customer_phone' => $validated['customer_phone'],
                 'shipping_address' => $shippingAddress,
                 'billing_address' => $billingAddress,

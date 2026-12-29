@@ -158,18 +158,37 @@
                     <a href="#" class="text-decoration-none fw-medium text-primary mb-1 d-block">{{ $order->customer_name }}</a>
                     
                     <h3 class="small fw-semibold text-muted text-uppercase mb-2">Contact Information</h3>
-                    <p class="small text-primary mb-1"><a href="mailto:{{ $order->customer_email }}" class="text-decoration-none">{{ $order->customer_email }}</a></p>
-                    <p class="small text-muted">{{ $order->customer_phone }}</p>
+                    @if($order->customer_email)
+                        <p class="small text-primary mb-1"><a href="mailto:{{ $order->customer_email }}" class="text-decoration-none">{{ $order->customer_email }}</a></p>
+                    @endif
+                    @if($order->customer_phone)
+                        <p class="small text-muted mb-0">{{ $order->customer_phone }}</p>
+                    @endif
+                    @if(!$order->customer_email && !$order->customer_phone)
+                        <p class="small text-muted mb-0">No contact details provided</p>
+                    @endif
                     
                     <hr class="text-muted opacity-25 my-3">
                     
                     <h3 class="small fw-semibold text-muted text-uppercase mb-2">Shipping Address</h3>
-                    <p class="small text-muted lh-base">
-                        @php $addr = $order->shipping_address; @endphp
-                        {{ $addr['address'] ?? '' }}<br>
-                        {{ $addr['apartment'] ?? '' }}<br>
-                        {{ $addr['city'] ?? '' }}, {{ $addr['state'] ?? '' }} {{ $addr['zip'] ?? '' }}
-                    </p>
+                    @php
+                        $addr = is_array($order->shipping_address) ? $order->shipping_address : [];
+                        $cityLine = collect([
+                            $addr['city'] ?? null,
+                            trim(($addr['state'] ?? '') . ' ' . ($addr['zip'] ?? $addr['postal_code'] ?? '')),
+                            $addr['country'] ?? null,
+                        ])->filter()->implode(', ');
+                        $hasAddress = !empty($addr['address']) || !empty($addr['apartment']) || $cityLine !== '';
+                    @endphp
+                    @if($hasAddress)
+                        <p class="small text-muted lh-base mb-0">
+                            @if(!empty($addr['address'])){{ $addr['address'] }}<br>@endif
+                            @if(!empty($addr['apartment'])){{ $addr['apartment'] }}<br>@endif
+                            {{ $cityLine }}
+                        </p>
+                    @else
+                        <p class="small text-muted mb-0">Not provided</p>
+                    @endif
                     
                     <!-- <hr class="text-muted opacity-25 my-3"> -->
                     

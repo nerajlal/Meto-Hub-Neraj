@@ -34,18 +34,18 @@
                     <label class="form-label">Customer Type</label>
                     <div class="d-flex gap-4">
                         <div class="form-check">
-                            <input class="form-check-input" type="radio" name="customer_type" id="type_existing" value="existing" checked style="cursor: pointer;">
+                            <input class="form-check-input" type="radio" name="customer_type" id="type_existing" value="existing" style="cursor: pointer;">
                             <label class="form-check-label" for="type_existing" style="cursor: pointer;">Existing Customer</label>
                         </div>
                         <div class="form-check">
-                            <input class="form-check-input" type="radio" name="customer_type" id="type_new" value="new" style="cursor: pointer;">
+                            <input class="form-check-input" type="radio" name="customer_type" id="type_new" value="new" checked style="cursor: pointer;">
                             <label class="form-check-label" for="type_new" style="cursor: pointer;">New / Guest Customer</label>
                         </div>
                     </div>
                 </div>
 
                 <!-- Existing Customer Select -->
-                <div class="mb-3" id="existing_customer_group">
+                <div class="mb-3" id="existing_customer_group" style="display: none;">
                     <label for="user_id" class="form-label">Search / Select Customer</label>
                     <select class="form-select" id="user_id" name="user_id" style="border-radius: 6px;">
                         <option value="" disabled selected>Select a registered user...</option>
@@ -80,37 +80,37 @@
                         <input type="text" class="form-control" id="customer_name" name="customer_name" required placeholder="John Doe">
                     </div>
                     <div class="col-md-4">
-                        <label for="customer_email" class="form-label">Email Address *</label>
-                        <input type="email" class="form-control" id="customer_email" name="customer_email" required placeholder="john@example.com">
-                    </div>
-                    <div class="col-md-4">
                         <label for="customer_phone" class="form-label">Phone *</label>
                         <input type="text" class="form-control" id="customer_phone" name="customer_phone" required placeholder="9876543210">
+                    </div>
+                    <div class="col-md-4">
+                        <label for="customer_email" class="form-label">Email Address (Optional)</label>
+                        <input type="email" class="form-control" id="customer_email" name="customer_email" placeholder="john@example.com">
                     </div>
                 </div>
             </div>
 
             <!-- Address Card -->
             <div class="card border shadow-sm p-4 mb-4" style="border-radius: 8px;">
-                <h3 class="h6 fw-bold mb-3">Shipping Address</h3>
+                <h3 class="h6 fw-bold mb-3">Shipping Address <span class="text-muted fw-normal small">(Optional)</span></h3>
                 <div class="row g-3 mb-3">
                     <div class="col-md-8">
-                        <label for="shipping_address_line1" class="form-label">Address line 1 *</label>
-                        <input type="text" class="form-control" id="shipping_address_line1" name="shipping_address_line1" required placeholder="Street address, P.O. box">
+                        <label for="shipping_address_line1" class="form-label">Address line 1</label>
+                        <input type="text" class="form-control" id="shipping_address_line1" name="shipping_address_line1" placeholder="Street address, P.O. box">
                     </div>
                     <div class="col-md-4">
-                        <label for="shipping_address_line2" class="form-label">Address line 2 (Optional)</label>
+                        <label for="shipping_address_line2" class="form-label">Address line 2</label>
                         <input type="text" class="form-control" id="shipping_address_line2" name="shipping_address_line2" placeholder="Apartment, suite, unit">
                     </div>
                 </div>
                 <div class="row g-3 mb-3">
                     <div class="col-md-6">
-                        <label for="shipping_city" class="form-label">City *</label>
-                        <input type="text" class="form-control" id="shipping_city" name="shipping_city" required placeholder="City">
+                        <label for="shipping_city" class="form-label">City</label>
+                        <input type="text" class="form-control" id="shipping_city" name="shipping_city" placeholder="City">
                     </div>
                     <div class="col-md-6">
-                        <label for="shipping_state" class="form-label">State *</label>
-                        <input type="text" class="form-control" id="shipping_state" name="shipping_state" required placeholder="State / Province">
+                        <label for="shipping_state" class="form-label">State</label>
+                        <input type="text" class="form-control" id="shipping_state" name="shipping_state" placeholder="State / Province">
                     </div>
                 </div>
                 <div class="row g-3">
@@ -119,8 +119,8 @@
                         <input type="text" class="form-control" id="shipping_postal_code" name="shipping_postal_code" placeholder="ZIP Code">
                     </div>
                     <div class="col-md-6">
-                        <label for="shipping_country" class="form-label">Country *</label>
-                        <input type="text" class="form-control" id="shipping_country" name="shipping_country" required value="India">
+                        <label for="shipping_country" class="form-label">Country</label>
+                        <input type="text" class="form-control" id="shipping_country" name="shipping_country" value="India">
                     </div>
                 </div>
 
@@ -357,11 +357,10 @@
         billingCheck.addEventListener('change', () => {
             if (billingCheck.checked) {
                 billingSection.style.display = 'none';
-                setBillingRequired(false);
             } else {
                 billingSection.style.display = 'block';
-                setBillingRequired(true);
             }
+            setBillingRequired(false);
         });
     });
 

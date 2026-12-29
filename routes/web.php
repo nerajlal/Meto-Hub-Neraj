@@ -240,6 +240,9 @@ Route::prefix('{tenant}/admin')->name('admin.')->middleware(['identify_tenant', 
     Route::post('/orders/{id}/update-status', [App\Http\Controllers\Admin\OrderController::class, 'updateStatus'])->name('orders.update-status');
     Route::post('/orders/{id}/assign-delivery', [App\Http\Controllers\Admin\OrderController::class, 'assignDelivery'])->name('orders.assign-delivery');
 
+    Route::get('/pos-billing', [App\Http\Controllers\Admin\PosBillingController::class, 'index'])->name('pos-billing');
+    Route::post('/pos-billing', [App\Http\Controllers\Admin\PosBillingController::class, 'store'])->name('pos-billing.store');
+
     Route::get('/collections', [App\Http\Controllers\Admin\CollectionController::class, 'index'])->name('collections');
     Route::get('/collections/create', [App\Http\Controllers\Admin\CollectionController::class, 'create'])->name('collections.create');
     Route::post('/collections', [App\Http\Controllers\Admin\CollectionController::class, 'store'])->name('collections.store');
