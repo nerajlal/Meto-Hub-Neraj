@@ -256,4 +256,49 @@ class PosBillingAndManualOrderTest extends TestCase
         $this->assertSame(0.0, (float) $untaxedOrder->tax_amount);
         $this->assertSame(200.0, (float) $untaxedOrder->total_amount);
     }
+
+    public function test_pos_billing_renders_mobile_first_suggestions_without_quick_pick_dropdown(): void
+    {
+        [$tenant, $admin] = $this->createMerchantWithProduct();
+        [$otherTenant] = $this->createMerchantWithProduct();
+
+        User::factory()->create([
+            'tenant_id' => $tenant->id,
+            'type' => 'user',
+            'name' => 'Asha',
+            'phone' => '9876500001',
+        ]);
+
+        Order::create([
+            'tenant_id' => $tenant->id,
+            'order_number' => 'MH-POS-OLD-1',
+            'status' => 'delivered',
+            'payment_method' => 'cash',
+            'payment_status' => 'paid',
+            'subtotal' => 100,
+            'total_amount' => 100,
+            'customer_name' => 'Vikram Walkin',
+            'customer_phone' => '9876500002',
+        ]);
+
+        // Cross-tenant customer must not leak into suggestions
+        User::factory()->create([
+            'tenant_id' => $otherTenant->id,
+            'type' => 'user',
+            'name' => 'Foreign User',
+            'phone' => '9999999999',
+        ]);
+
+        $response = $this->actingAs($admin)->get("/{$tenant->id}/admin/pos-billing");
+        $response->assertOk()
+            ->assertDontSee('Quick pick existing...')
+            ->assertSeeInOrder(['posCustomerPhone', 'posCustomerName'])
+            ->assertViewHas('customerSuggestions', function ($suggestions) {
+                $phones = collect($suggestions)->pluck('phone')->all();
+
+                return in_array('9876500001', $phones, true)
+                    && in_array('9876500002', $phones, true)
+                    && ! in_array('9999999999', $phones, true);
+            });
+    }
 }

@@ -131,23 +131,14 @@
             <div class="bg-light rounded p-3 mb-3">
                 <div class="d-flex justify-content-between align-items-center mb-2">
                     <span class="small fw-semibold text-secondary">Customer <span class="fw-normal text-muted">(Optional)</span></span>
-                    @if ($customers->isNotEmpty())
-                        <select id="posQuickCustomer" class="form-select form-select-sm w-auto" style="max-width: 185px;">
-                            <option value="">Quick pick existing...</option>
-                            @foreach ($customers as $cust)
-                                <option value="{{ $cust->id }}" data-name="{{ $cust->name }}" data-phone="{{ $cust->phone ?? '' }}">
-                                    {{ $cust->name }}{{ $cust->phone ? ' ('.$cust->phone.')' : '' }}
-                                </option>
-                            @endforeach
-                        </select>
-                    @endif
                 </div>
                 <div class="row g-2">
-                    <div class="col-sm-6">
-                        <input type="text" class="form-control form-control-sm" id="posCustomerName" name="customer_name" value="{{ old('customer_name') }}" placeholder="Walk-in Customer">
+                    <div class="col-sm-6 position-relative">
+                        <input type="text" class="form-control form-control-sm" id="posCustomerPhone" name="customer_phone" value="{{ old('customer_phone') }}" placeholder="Mobile number" autocomplete="off" aria-autocomplete="list" aria-controls="posPhoneSuggestions">
+                        <div id="posPhoneSuggestions" class="list-group position-absolute start-0 end-0 shadow-sm mt-1 d-none" style="z-index: 1050; max-height: 200px; overflow-y: auto;"></div>
                     </div>
                     <div class="col-sm-6">
-                        <input type="text" class="form-control form-control-sm" id="posCustomerPhone" name="customer_phone" value="{{ old('customer_phone') }}" placeholder="Phone number">
+                        <input type="text" class="form-control form-control-sm" id="posCustomerName" name="customer_name" value="{{ old('customer_name') }}" placeholder="Walk-in Customer">
                     </div>
                 </div>
             </div>
@@ -309,6 +300,7 @@
 <script>
     const posCurrency = @json($currency);
     const posCatalog = @json($catalog);
+    const posCustomerSuggestions = @json($customerSuggestions);
     let posTaxConfig = @json($posTax);
     const posTaxUpdateUrl = @json(route('admin.pos-billing.tax-settings', ['tenant' => request()->route('tenant')]));
     const posCsrfToken = @json(csrf_token());
@@ -325,16 +317,72 @@
     const clearCartBtn = document.getElementById('clearCartBtn');
     const discountInput = document.getElementById('posDiscountInput');
     const submitBtn = document.getElementById('posSubmitBtn');
-    const quickCustomer = document.getElementById('posQuickCustomer');
+    const customerPhoneInput = document.getElementById('posCustomerPhone');
+    const customerNameInput = document.getElementById('posCustomerName');
+    const phoneSuggestionsEl = document.getElementById('posPhoneSuggestions');
 
-    if (quickCustomer) {
-        quickCustomer.addEventListener('change', () => {
-            const opt = quickCustomer.options[quickCustomer.selectedIndex];
-            if (!opt || !opt.value) return;
-            document.getElementById('posCustomerName').value = opt.dataset.name || '';
-            document.getElementById('posCustomerPhone').value = opt.dataset.phone || '';
-        });
+    function hidePhoneSuggestions() {
+        phoneSuggestionsEl.classList.add('d-none');
+        phoneSuggestionsEl.innerHTML = '';
     }
+
+    function applyPhoneSuggestion(phone, name) {
+        customerPhoneInput.value = phone;
+        customerNameInput.value = name;
+        hidePhoneSuggestions();
+    }
+
+    function renderPhoneSuggestions() {
+        const raw = customerPhoneInput.value.trim();
+        const digits = raw.replace(/\D+/g, '');
+        const query = raw.toLowerCase();
+
+        if (!raw) {
+            hidePhoneSuggestions();
+            return;
+        }
+
+        const matches = posCustomerSuggestions.filter((item) => {
+            const itemPhone = String(item.phone || '');
+            const itemDigits = itemPhone.replace(/\D+/g, '');
+            return itemPhone.toLowerCase().includes(query) || (digits !== '' && itemDigits.includes(digits));
+        }).slice(0, 6);
+
+        if (matches.length === 0) {
+            hidePhoneSuggestions();
+            return;
+        }
+
+        phoneSuggestionsEl.innerHTML = matches.map((item, idx) => `
+            <button type="button" class="list-group-item list-group-item-action py-2 px-3 d-flex justify-content-between align-items-center small" data-idx="${idx}">
+                <span class="fw-semibold text-dark">${escapeHtml(item.phone)}</span>
+                <span class="text-muted text-truncate ms-2">${escapeHtml(item.name)}</span>
+            </button>
+        `).join('');
+
+        phoneSuggestionsEl.querySelectorAll('button').forEach((btn, idx) => {
+            btn.addEventListener('mousedown', (e) => {
+                e.preventDefault();
+                const picked = matches[idx];
+                if (picked) {
+                    applyPhoneSuggestion(picked.phone, picked.name);
+                }
+            });
+        });
+
+        phoneSuggestionsEl.classList.remove('d-none');
+    }
+
+    customerPhoneInput.addEventListener('input', renderPhoneSuggestions);
+    customerPhoneInput.addEventListener('focus', renderPhoneSuggestions);
+    customerPhoneInput.addEventListener('blur', () => {
+        setTimeout(hidePhoneSuggestions, 120);
+    });
+    customerPhoneInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+            hidePhoneSuggestions();
+        }
+    });
 
     function escapeHtml(value) {
         return String(value ?? '')

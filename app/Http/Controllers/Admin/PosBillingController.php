@@ -57,8 +57,54 @@ class PosBillingController extends Controller
 
         $customers = User::where('tenant_id', $tenantId)
             ->where('type', 'user')
+            ->with('defaultAddress:id,user_id,phone')
             ->orderBy('name')
             ->get(['id', 'name', 'phone']);
+
+        $customerSuggestions = collect();
+        $seenPhones = [];
+
+        foreach ($customers as $customer) {
+            $phone = trim((string) ($customer->phone ?: ($customer->defaultAddress?->phone ?? '')));
+            if ($phone === '') {
+                continue;
+            }
+            $norm = preg_replace('/\D+/', '', $phone) ?: strtolower($phone);
+            if (isset($seenPhones[$norm])) {
+                continue;
+            }
+            $seenPhones[$norm] = true;
+            $customerSuggestions->push([
+                'name' => $customer->name,
+                'phone' => $phone,
+            ]);
+        }
+
+        $recentOrderContacts = Order::where('tenant_id', $tenantId)
+            ->whereNotNull('customer_phone')
+            ->where('customer_phone', '!=', '')
+            ->latest('id')
+            ->take(250)
+            ->get(['customer_name', 'customer_phone']);
+
+        foreach ($recentOrderContacts as $orderContact) {
+            $phone = trim((string) $orderContact->customer_phone);
+            $name = trim((string) $orderContact->customer_name);
+            if ($phone === '') {
+                continue;
+            }
+            $norm = preg_replace('/\D+/', '', $phone) ?: strtolower($phone);
+            if (isset($seenPhones[$norm])) {
+                continue;
+            }
+            $seenPhones[$norm] = true;
+            $customerSuggestions->push([
+                'name' => $name !== '' ? $name : 'Walk-in Customer',
+                'phone' => $phone,
+            ]);
+        }
+
+        $customerSuggestions = $customerSuggestions->values();
 
         $recentBills = Order::where('tenant_id', $tenantId)
             ->where('order_number', 'like', 'MH-POS-%')
@@ -92,7 +138,7 @@ class PosBillingController extends Controller
         return view('admin.pos_billing.index', compact(
             'catalog',
             'collections',
-            'customers',
+            'customerSuggestions',
             'recentBills',
             'lastBill',
             'posTax'
