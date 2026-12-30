@@ -40,25 +40,28 @@
     <td class="px-3 py-3">{{ $product->type }}</td>
     <td class="px-3 py-3">{{ $product->vendor }}</td>
     <td class="px-3 py-3 text-end">
-        <div class="d-flex justify-content-end align-items-center gap-2" onclick="event.stopPropagation()">
-            @include('admin.partials.analytics_button', [
-                'analytics' => $analyticsMap[$product->id] ?? [],
-                'btnClass' => 'btn btn-sm btn-link text-secondary hover-success p-0',
-            ])
-            @include('admin.partials.share_button', [
-                'active' => $product->status === 'active',
-                'url' => isset($currentTenant) ? $currentTenant->storefrontUrl(['id' => $product->id], 'product') : '',
-                'title' => $product->title,
-                'type' => 'Product',
-                'btnClass' => 'btn btn-sm btn-link text-secondary hover-success p-0',
-            ])
-            <a href="{{ route('admin.products.edit', $product->id) }}" class="btn btn-sm btn-link text-secondary hover-success p-0"><i class="fas fa-edit"></i></a>
-            
-            <form action="{{ route('admin.products.destroy', $product->id) }}" method="POST" class="d-inline" onsubmit="return confirm('Delete this product?');">
-                @csrf
-                @method('DELETE')
-                <button type="submit" class="btn btn-sm btn-link text-secondary hover-danger p-0 ms-1"><i class="fas fa-trash"></i></button>
-            </form>
+        <div class="d-inline-flex flex-column align-items-end gap-1" onclick="event.stopPropagation()">
+            <div class="d-flex align-items-center gap-2">
+                @include('admin.partials.analytics_button', [
+                    'analytics' => $analyticsMap[$product->id] ?? [],
+                    'btnClass' => 'btn btn-sm btn-link text-secondary hover-success p-0',
+                ])
+                @include('admin.partials.share_button', [
+                    'active' => $product->status === 'active',
+                    'url' => isset($currentTenant) ? $currentTenant->storefrontUrl(['id' => $product->id], 'product') : '',
+                    'title' => $product->title,
+                    'type' => 'Product',
+                    'btnClass' => 'btn btn-sm btn-link text-secondary hover-success p-0',
+                ])
+            </div>
+            <div class="d-flex align-items-center gap-2">
+                <a href="{{ route('admin.products.edit', $product->id) }}" class="btn btn-sm btn-link text-secondary hover-success p-0"><i class="fas fa-edit"></i></a>
+                <form action="{{ route('admin.products.destroy', $product->id) }}" method="POST" class="d-inline" onsubmit="return confirm('Delete this product?');">
+                    @csrf
+                    @method('DELETE')
+                    <button type="submit" class="btn btn-sm btn-link text-secondary hover-danger p-0"><i class="fas fa-trash"></i></button>
+                </form>
+            </div>
         </div>
     </td>
 </tr>

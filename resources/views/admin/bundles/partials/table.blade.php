@@ -24,25 +24,28 @@
     <td class="px-3 py-3">{{ $bundle->products->count() }} products</td>
     <td class="px-3 py-3">{{ $analyticsMap[$bundle->id]['units_sold'] ?? $bundle->total_sales ?? 0 }}</td>
     <td class="px-3 py-3 text-end">
-        <div class="d-flex justify-content-end align-items-center gap-2" onclick="event.stopPropagation()">
-             @include('admin.partials.analytics_button', [
-                 'analytics' => $analyticsMap[$bundle->id] ?? [],
-                 'btnClass' => 'btn btn-white btn-sm border-0 text-secondary hover-text-primary p-1',
-             ])
-             @include('admin.partials.share_button', [
-                 'active' => $bundle->status === 'active',
-                 'url' => isset($currentTenant) ? $currentTenant->storefrontUrl(['id' => $bundle->id], 'combo') : '',
-                 'title' => $bundle->title,
-                 'type' => 'Bundle',
-                 'btnClass' => 'btn btn-white btn-sm border-0 text-secondary hover-text-primary p-1',
-             ])
-             <a href="{{ route('admin.bundles.edit', $bundle->id) }}" class="btn btn-white btn-sm border-0 text-secondary hover-text-primary p-1"><i class="fas fa-edit"></i></a>
-             
-             <form action="{{ route('admin.bundles.destroy', $bundle->id) }}" method="POST" class="d-inline" onsubmit="return confirm('Delete this bundle?')">
-                @csrf
-                @method('DELETE')
-                <button type="submit" class="btn btn-white btn-sm border-0 text-secondary hover-text-danger p-1"><i class="fas fa-trash"></i></button>
-             </form>
+        <div class="d-inline-flex flex-column align-items-end gap-1" onclick="event.stopPropagation()">
+             <div class="d-flex align-items-center gap-2">
+                 @include('admin.partials.analytics_button', [
+                     'analytics' => $analyticsMap[$bundle->id] ?? [],
+                     'btnClass' => 'btn btn-white btn-sm border-0 text-secondary hover-text-primary p-1',
+                 ])
+                 @include('admin.partials.share_button', [
+                     'active' => $bundle->status === 'active',
+                     'url' => isset($currentTenant) ? $currentTenant->storefrontUrl(['id' => $bundle->id], 'combo') : '',
+                     'title' => $bundle->title,
+                     'type' => 'Bundle',
+                     'btnClass' => 'btn btn-white btn-sm border-0 text-secondary hover-text-primary p-1',
+                 ])
+             </div>
+             <div class="d-flex align-items-center gap-2">
+                 <a href="{{ route('admin.bundles.edit', $bundle->id) }}" class="btn btn-white btn-sm border-0 text-secondary hover-text-primary p-1"><i class="fas fa-edit"></i></a>
+                 <form action="{{ route('admin.bundles.destroy', $bundle->id) }}" method="POST" class="d-inline" onsubmit="return confirm('Delete this bundle?')">
+                    @csrf
+                    @method('DELETE')
+                    <button type="submit" class="btn btn-white btn-sm border-0 text-secondary hover-text-danger p-1"><i class="fas fa-trash"></i></button>
+                 </form>
+             </div>
         </div>
     </td>
 </tr>
