@@ -5,7 +5,7 @@
 
 <button type="button"
     class="{{ $btnClass }} admin-analytics-btn"
-    data-analytics='@json($payload)'
+    data-analytics="{{ json_encode($payload, JSON_UNESCAPED_UNICODE) }}"
     title="View quick analytics"
     aria-label="Analytics for {{ $payload['title'] ?? 'item' }}"
     aria-expanded="false">

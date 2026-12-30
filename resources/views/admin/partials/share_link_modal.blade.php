@@ -82,7 +82,7 @@
                 const instance = window.bootstrap.Modal.getInstance(modalEl) || new window.bootstrap.Modal(modalEl);
                 instance.show();
             }
-        });
+        }, true);
 
         copyBtn.addEventListener('click', async () => {
             const url = urlInput.value;

@@ -89,7 +89,7 @@ class AdminCatalogShareTest extends TestCase
         $foreignBuyer = User::factory()->create(['tenant_id' => $otherTenant->id, 'type' => 'user']);
 
         $collection = Collection::create(['tenant_id' => $tenant->id, 'name' => 'Soaps', 'slug' => 'soaps', 'status' => 1]);
-        $product = Product::create(['tenant_id' => $tenant->id, 'collection_id' => $collection->id, 'title' => 'Rose Soap', 'status' => 'active']);
+        $product = Product::create(['tenant_id' => $tenant->id, 'collection_id' => $collection->id, 'title' => "Men's Rose Soap", 'status' => 'active']);
         $variant = ProductVariant::create(['product_id' => $product->id, 'size' => '50g', 'price' => 50, 'stock' => 20]);
         $bundle = Bundle::create(['tenant_id' => $tenant->id, 'title' => 'Combo 3x', 'slug' => 'combo-3x', 'type' => 'bundle', 'status' => 'active', 'total_price' => 140]);
 

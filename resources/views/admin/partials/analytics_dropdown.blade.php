@@ -178,7 +178,7 @@
             if (!panel.contains(e.target)) {
                 closeDropdown();
             }
-        });
+        }, true);
 
         closeBtn.addEventListener('click', closeDropdown);
         document.addEventListener('keydown', (e) => {
