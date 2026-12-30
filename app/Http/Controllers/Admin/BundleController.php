@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Bundle;
 use App\Models\Product;
 use App\Models\ProductVariant;
+use App\Services\CatalogAnalytics;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Illuminate\Support\Facades\DB;
@@ -55,12 +56,14 @@ class BundleController extends Controller
         }
 
         $bundles = $query->paginate(10);
+        $tenantId = (int) ($request->attributes->get('resolved_tenant_id') ?? auth()->user()?->tenant_id ?? session('active_tenant_id') ?? 1);
+        $analyticsMap = app(CatalogAnalytics::class)->forBundles($bundles->getCollection(), $tenantId);
 
         if ($request->ajax()) {
-            return view('admin.bundles.partials.table', compact('bundles'))->render();
+            return view('admin.bundles.partials.table', compact('bundles', 'analyticsMap'))->render();
         }
 
-        return view('admin.bundles.index', compact('bundles'));
+        return view('admin.bundles.index', compact('bundles', 'analyticsMap'));
     }
 
     public function create()

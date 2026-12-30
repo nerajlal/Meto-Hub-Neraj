@@ -21,9 +21,11 @@ class Tenant extends Model
         });
     }
 
-    public function storefrontUrl(array $parameters = []): string
+    public function storefrontUrl(array $parameters = [], string $page = 'home'): string
     {
-        return route('storefront.home', ['store_slug' => $this->slug] + $parameters);
+        $routeName = str_starts_with($page, 'storefront.') ? $page : 'storefront.'.$page;
+
+        return route($routeName, ['store_slug' => $this->slug] + $parameters);
     }
 
     protected $fillable = [

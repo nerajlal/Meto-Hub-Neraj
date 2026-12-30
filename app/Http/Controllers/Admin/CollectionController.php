@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Collection;
+use App\Services\CatalogAnalytics;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Storage;
@@ -52,12 +53,14 @@ class CollectionController extends Controller
         }
 
         $collections = $query->paginate(10);
+        $tenantId = (int) ($request->attributes->get('resolved_tenant_id') ?? auth()->user()?->tenant_id ?? session('active_tenant_id') ?? 1);
+        $analyticsMap = app(CatalogAnalytics::class)->forCollections($collections->getCollection(), $tenantId);
 
         if ($request->ajax()) {
-            return view('admin.collections.partials.table', compact('collections'))->render();
+            return view('admin.collections.partials.table', compact('collections', 'analyticsMap'))->render();
         }
 
-        return view('admin.collections.index', compact('collections'));
+        return view('admin.collections.index', compact('collections', 'analyticsMap'));
     }
 
     /**

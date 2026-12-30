@@ -10,6 +10,7 @@ use App\Models\ProductVariant;
 use App\Models\ProductImage;
 use App\Models\Bundle;
 use App\Services\AutoProductImageService;
+use App\Services\CatalogAnalytics;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -61,9 +62,11 @@ class ProductController extends Controller
         }
 
         $products = $query->paginate(10);
+        $tenantId = (int) ($request->attributes->get('resolved_tenant_id') ?? auth()->user()?->tenant_id ?? session('active_tenant_id') ?? 1);
+        $analyticsMap = app(CatalogAnalytics::class)->forProducts($products->getCollection(), $tenantId);
 
         if ($request->ajax()) {
-            return view('admin.products.partials.table', compact('products'))->render();
+            return view('admin.products.partials.table', compact('products', 'analyticsMap'))->render();
         }
         
         // Stats
@@ -77,7 +80,7 @@ class ProductController extends Controller
         $vendors = Product::distinct()->whereNotNull('vendor')->pluck('vendor');
 
 
-        return view('admin.products.index', compact('products', 'total', 'active', 'draft', 'archived', 'types', 'vendors'));
+        return view('admin.products.index', compact('products', 'total', 'active', 'draft', 'archived', 'types', 'vendors', 'analyticsMap'));
     }
 
     public function create()

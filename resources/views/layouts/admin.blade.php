@@ -276,6 +276,10 @@
     </div>
 
     @include('admin.partials.mobile_nav')
+    @if(request()->routeIs('admin.products*', 'admin.collections*', 'admin.bundles*'))
+        @include('admin.partials.share_link_modal')
+        @include('admin.partials.analytics_dropdown')
+    @endif
 
     <!-- Bootstrap Bundle JS -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
